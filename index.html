@@ -3507,11 +3507,18 @@ function polys(list){
 const SPH=new THREE.SphereGeometry(1,18,14),LOW=new THREE.SphereGeometry(1,9,7),BOX=new THREE.BoxGeometry(1,1,1),
  CYL=new THREE.CylinderGeometry(1,1,1,16),CONE=new THREE.ConeGeometry(1,1,14),PYR=new THREE.ConeGeometry(1,1,4,1,false,Math.PI/4).toNonIndexed(),HEMI=new THREE.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI/2),TOR=new THREE.TorusGeometry(1,.06,8,40);
 PYR.computeVertexNormals();
-/* ブロック: 元ドット絵の四角錐タイルを立体化 */
+/* ブロック: 元ドット絵の四角錐タイルを立体化。
+ 面の中で法線(光の当たる向き)を少しずつ変え、平らな色ベタでなく、丸みのある艶が出るようにしている */
 function blockGeo(top,side,bot){
-  const h=.5,f=.3,a=.56,q=[[-h,h,f],[h,h,f],[h,-h,f],[-h,-h,f]],bk=[[-h,h,-h],[h,h,-h],[h,-h,-h],[-h,-h,-h]],A=[0,0,a];
-  return polys([[top,q[1],q[0],A],[side,q[2],q[1],A],[bot,q[3],q[2],A],[side,q[0],q[3],A],
-   [top,bk[0],q[0],q[1],bk[1]],[side,bk[1],q[1],q[2],bk[2]],[bot,bk[2],q[2],q[3],bk[3]],[side,bk[3],q[3],q[0],bk[0]]]);
+  const h=.5,f=.3,a=.56,q=[[-h,h,f],[h,h,f],[h,-h,f],[-h,-h,f]],w=h-.004,e=[[-w,w,.29],[w,w,.29],[w,-w,.29],[-w,-w,.29]],bk=[[-w,w,-h],[w,w,-h],[w,-w,-h],[-w,-w,-h]],A=[0,0,a]; // 側面はごくわずか内側(隣との継ぎ目に光が漏れない)
+  const G=polys([[top,q[1],q[0],A],[side,q[2],q[1],A],[bot,q[3],q[2],A],[side,q[0],q[3],A],
+   [top,bk[0],e[0],e[1],bk[1]],[side,bk[1],e[1],e[2],bk[2]],[bot,bk[2],e[2],e[3],bk[3]],[side,bk[3],e[3],e[0],bk[0]]]);
+  const P=G.attributes.position,N=G.attributes.normal,v=new V3(),o1=new V3();
+  for(let n=0;n<P.count;n++){v.fromBufferAttribute(N,n);const x=P.getX(n),y=P.getY(n),z=P.getZ(n);
+    if(n<12)z>.5?o1.set(0,0,1).multiplyScalar(.55):o1.set(x*1.5,y*1.5,-.05);   // 斜面: 頂点は正面、ふちは外向き
+    else o1.set(x*.5,y*.5,z>0?.75:-.3);                                        // 側面: 手前の角を丸く見せる
+    v.add(o1).normalize();N.setXYZ(n,v.x,v.y,v.z);}
+  return G;
 }
 /* バー: 面取りした板 */
 function barGeo(hi,mid,lo){
@@ -3582,22 +3589,32 @@ const GEO={
   star0:merge(starParts(false)),star1:merge(starParts(true)),jizo:merge(jizoParts),nasu:merge(nasuParts),mushi:merge(mushiParts),cat:merge(catParts),tori:merge(toriParts),saba:merge(sabaParts),
   mug:merge(mugParts),mug0:merge(mugEmpty),bit:new THREE.OctahedronGeometry(1,0),flame:LOW,
 };
+/* 映り込み用の環境: 暗い部屋に大きな照明を並べたもの。initShine() で1回だけ作る */
+const GLOSS=.55; // ブロックの艶の強さ (0=なし)
+let SHINE=null;
+function initShine(renderer){
+  const S=new THREE.Scene(),add=(cl,k,x,y,z,w,h,d)=>{const M=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:new C3(cl).multiplyScalar(k)}));M.position.set(x,y,z);M.scale.set(w,h,d);S.add(M);};
+  const room=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:'#39415a',side:THREE.BackSide}));room.scale.setScalar(20);S.add(room);
+  add('#ffffff',9,-2,8.5,3,9,.3,4);add('#dfeaff',7,-8.5,2,4,.3,7,3);add('#fff0d8',5,8.5,3,3,.3,6,2.4);add('#ffffff',6,2.5,5,8.8,2.6,2.2,.3);add('#b8ccff',2.5,0,-8.8,3,12,.3,3);
+  const G=new THREE.PMREMGenerator(renderer);SHINE=G.fromScene(S,.015).texture;G.dispose();
+}
 const FLAT=new Set(['flame','bit']);
 /* 移動できる範囲(20x15)の外側を暗くする濃さ。0=そのまま 1=真っ黒 */
 const OUTSIDE=.58;
 /* 材質に「範囲外なら黒を重ねる」処理を足す。位置で判定するので、どの視点でも境目がずれない */
-function dimOutside(mt){mt.onBeforeCompile=sh=>{
-  sh.vertexShader='varying vec2 vField;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvField=(modelMatrix*q).xy;}');
-  sh.fragmentShader='varying vec2 vField;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(vField.x<-.01||vField.x>20.01||vField.y>.01||vField.y<-15.01)gl_FragColor.rgb*='+(1-OUTSIDE).toFixed(3)+';');};
+function dimOutside(mt,cell){ // cell=true ならマスの中心で判定(ブロック用)
+  mt.customProgramCacheKey=()=>cell?'dimCell':'dimPos';mt.onBeforeCompile=sh=>{
+  sh.vertexShader='varying vec2 vField;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 q=vec4('+(cell?'vec3(0.)':'transformed')+',1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvField=(modelMatrix*q).xy;}');
+  sh.fragmentShader='varying vec2 vField;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(vField.x<-.0015||vField.x>20.0015||vField.y>.0015||vField.y<-15.0015)gl_FragColor.rgb*='+(1-OUTSIDE).toFixed(3)+';');};
   return mt;}
 /* インスタンス描画プール: 毎フレーム put() で並べ直す */
 class Pools{
-  constructor(scene,dim){this.sc=scene;this.dim=dim?dimOutside:q=>q;this.q={};this.M=new THREE.Matrix4();this.Q=new THREE.Quaternion();this.E=new THREE.Euler();this.P=new V3();this.S=new V3();this.C=new C3();
-    this.std=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}));this.gls=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35}));}
+  constructor(scene,dim){this.sc=scene;this.dim=dim?q=>dimOutside(q,dim==='cell'):q=>q;this.q={};this.M=new THREE.Matrix4();this.Q=new THREE.Quaternion();this.E=new THREE.Euler();this.P=new V3();this.S=new V3();this.C=new C3();
+    this.std=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}));this.gls=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.2,metalness:.12,envMap:SHINE,envMapIntensity:GLOSS}));this.bar=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.1,envMap:SHINE,envMapIntensity:GLOSS*.6}));}
   get(kind){
     let a=this.q[kind];if(a)return a;
     const flat=FLAT.has(kind),cap=flat?900:/^b\d$/.test(kind)?3200:330;
-    a=new THREE.InstancedMesh(GEO[kind],flat?this.dim(new THREE.MeshBasicMaterial()):kind.startsWith('bar')||kind[0]==='h'?this.gls:this.std,cap);
+    a=new THREE.InstancedMesh(GEO[kind],flat?this.dim(new THREE.MeshBasicMaterial()):/^b\d$/.test(kind)?this.gls:/^(bar\d|h.)$/.test(kind)?this.bar:this.std,cap);
     a.frustumCulled=false;a.castShadow=!flat;a.receiveShadow=!flat;a.count=0;a.cap=cap;a.flat=flat;
     if(flat)a.setColorAt(0,this.C.set('#fff'));
     this.sc.add(a);return this.q[kind]=a;
@@ -3694,8 +3711,9 @@ const vmat=(o={})=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.
 function noise2(seed){const R=seedRnd(seed),N=64,a=Array.from({length:N*N},R),f=(x,y)=>a[((y%N+N)%N)*N+((x%N+N)%N)],s=q=>q*q*(3-2*q);
   const n=(x,y)=>{const X=Math.floor(x),Y=Math.floor(y),u=s(x-X),v=s(y-Y);return(f(X,Y)*(1-u)+f(X+1,Y)*u)*(1-v)+(f(X,Y+1)*(1-u)+f(X+1,Y+1)*u)*v;};
   return(x,y)=>n(x,y)*.55+n(x*2+9,y*2+5)*.28+n(x*4+3,y*4+7)*.17;}
-/* 帯状グラデーションの空 */
-function sky(G,bands){const T=canvasTex(4,240,(x)=>{for(const[y,cl]of bands){x.fillStyle=cl;x.fillRect(0,y,4,240);}});
+/* 空: 元画像の帯の色を、帯の中央どうしでなめらかにつなぐ。わずかな粒を混ぜて縞を防ぐ */
+function sky(G,bands){const T=canvasTex(64,960,(x,w,h)=>{const L=x.createLinearGradient(0,0,0,h);bands.forEach(([y,cl],n)=>L.addColorStop(n===0?0:Math.min(1,(y+(bands[n+1]?bands[n+1][0]:y+20))/2/240),cl));L.addColorStop(1,bands[bands.length-1][1]);x.fillStyle=L;x.fillRect(0,0,w,h);
+    const D=x.getImageData(0,0,w,h),a=D.data,R=seedRnd(9);for(let q=0;q<a.length;q+=4){const v=(R()-.5)*3;a[q]+=v;a[q+1]+=v;a[q+2]+=v;}x.putImageData(D,0,0);});T.magFilter=THREE.LinearFilter;T.wrapS=THREE.RepeatWrapping;T.repeat.x=12;
   const M=new THREE.Mesh(new THREE.PlaneGeometry(20,15),new THREE.MeshBasicMaterial({map:T,depthWrite:false}));const[x,y,z,q]=back(160,120,-45);M.position.set(x,y,z);M.scale.set(q*2.2,q*1.0,1);G.add(M);
   // 上下の余白を端の色で埋める
   for(const[sg,cl]of[[1,bands[0][1]],[-1,bands[bands.length-1][1]]]){const m2=new THREE.Mesh(new THREE.PlaneGeometry(110,34),new THREE.MeshBasicMaterial({color:cl}));m2.position.set(x,y+sg*(7.5*q+16.9),z-.1);G.add(m2);}}
@@ -3826,7 +3844,7 @@ const black=v=>{wipe.style.top=0;wipe.style.height=v?'100%':0;};
 
 /* ===== 描画 ===== */
 const cv=$('gl'),R3=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFSoftShadowMap;R3.setClearColor('#000');R3.autoClear=false;
+R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFSoftShadowMap;R3.setClearColor('#000');R3.autoClear=false;initShine(R3);
 const cam=new THREE.PerspectiveCamera(FOV,4/3,1,140);
 function lights(S,shadow){
   const H=new THREE.HemisphereLight('#ffffff','#707488',1.7),D=new THREE.DirectionalLight('#fff6e8',2.3);D.position.set(CX-7,CY+13,19);D.target.position.set(CX,CY,0);
@@ -3852,7 +3870,7 @@ function covered(x,y,w,h){ // 単位160
   return false;}
 /* 画面端のブロックは、その外側にも同じブロックを並べる(見た目だけ。判定には無関係) */
 const EDGE=19,clampX=x=>Math.max(0,Math.min(19,x)),clampY=y=>Math.max(0,Math.min(14,y)),blockAt=(x,y)=>b[clampX(x)][clampY(y)];
-const BP=new Pools(PS,true),bgPivot=new THREE.Group();bgPivot.position.set(CX,CY,0);
+const BP=new Pools(PS,'cell'),bgPivot=new THREE.Group();bgPivot.position.set(CX,CY,0);
 /* 背景側: 範囲の形に穴を開けた半透明の黒板をブロックの裏に置く */
 {const S=new THREE.Shape([[-70,60],[90,60],[90,-75],[-70,-75]].map(q=>new THREE.Vector2(...q)));S.holes.push(new THREE.Path([[0,0],[0,-15],[20,-15],[20,0]].map(q=>new THREE.Vector2(...q))));
   const M=new THREE.Mesh(new THREE.ShapeGeometry(S),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:OUTSIDE,depthWrite:false}));M.position.z=-.52;PS.add(M);}
