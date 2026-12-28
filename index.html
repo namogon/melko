@@ -7,7 +7,8 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060c;color:#fff;overflow:hidden;overscroll-behavior:none}
-body{display:flex;align-items:center;justify-content:center;font-family:"DotGothic16","MS Gothic","Osaka-Mono",monospace;user-select:none;-webkit-user-select:none;touch-action:none}
+body{font-family:"DotGothic16","MS Gothic","Osaka-Mono",monospace;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#app{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform-origin:0 0}
 #frame{position:relative;overflow:hidden;background:#000;flex:none}
 #gl,#noise{position:absolute;inset:0;width:100%;height:100%;display:block}#noise{display:none;image-rendering:pixelated}
 #ui,#hud{position:absolute;left:0;top:0;width:320px;height:240px;transform-origin:0 0;transform:scale(var(--k,2))}
@@ -21,21 +22,32 @@ body{display:flex;align-items:center;justify-content:center;font-family:"DotGoth
 #load{position:absolute;inset:0;display:grid;place-items:center;font-size:18px}
 #touch{display:none}
 .touch #touch{display:block}
-#touch button{position:fixed;border:2px solid rgba(255,255,255,.45);background:rgba(40,60,50,.5);color:#fff;font-weight:700;font-size:16px;font-family:inherit;border-radius:50%;width:66px;height:66px;touch-action:none;z-index:3;padding:0}
-#touch button.on{background:rgba(80,220,100,.75)}
+/* 左右の操作エリア: 幅はゲーム画面の外側いっぱい(--side) */
+.zone{position:absolute;top:0;bottom:0;width:var(--side,120px);touch-action:none;z-index:3}
+#zl{left:0}#zr{right:0}
+#base,#knob,.act{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#base{width:var(--base,112px);height:var(--base,112px);border:2px solid rgba(255,255,255,.28);background:radial-gradient(rgba(90,220,110,.16),rgba(40,70,60,.22));opacity:.7}
+#base::before{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.4)}
+#base i{position:absolute;font-style:normal;font-size:17px;line-height:1;color:rgba(255,255,255,.35);transform:translate(-50%,-50%)}
+#base i.on{color:#7dff8c}
+#base.on{opacity:1}
+#knob{width:50px;height:50px;background:radial-gradient(circle at 35% 30%,#8cf09a,#2a8a38 70%);opacity:.6}
+#knob.on{opacity:.95}
+.act{width:var(--btn,78px);height:var(--btn,78px);display:grid;place-items:center;font-size:14px;border:2px solid rgba(255,255,255,.45);background:rgba(60,70,90,.45);color:#fff}
+.act.on{background:rgba(255,120,60,.85);border-color:#fff}
+.mini{position:absolute;top:10px;left:50%;transform:translateX(-50%);min-width:64px;height:40px;z-index:4;font-family:inherit;font-size:13px;color:#ddd;background:rgba(50,56,70,.5);border:1px solid #667;border-radius:9px;padding:0 8px;white-space:nowrap;touch-action:none}
+.touch #full{display:none}
 #full{position:fixed;right:8px;top:8px;z-index:3;font-size:14px;font-family:inherit;color:#ddd;background:rgba(0,0,0,.45);border:1px solid #555;border-radius:6px;padding:7px 10px;opacity:.55;cursor:pointer}
 #full:hover,#full:focus-visible{opacity:1}
 </style></head><body>
-<div id="frame"><canvas id="gl"></canvas><canvas id="noise" width="40" height="30"></canvas>
+<div id="app"><div id="frame"><canvas id="gl"></canvas><canvas id="noise" width="40" height="30"></canvas>
 <div id="hud"><b style="left:1px;top:0">TIME</b><div id="tm"><div id="tb"></div></div><b style="left:71px;top:0">LIFE</b><b id="lf" style="left:90px;top:0;color:#ff3c3c"></b><b id="st" style="left:2px;top:231px"></b></div>
 <div id="ui"></div><div id="wipe"></div><div id="load">読み込み中…</div></div>
 <button id="full" title="Fキーでも切り替え">全画面 F</button>
 <div id="touch">
-<button data-k="37" style="left:12px;bottom:44px" aria-label="左">←</button><button data-k="39" style="left:140px;bottom:44px" aria-label="右">→</button>
-<button data-k="38" style="left:76px;bottom:84px" aria-label="上">↑</button><button data-k="40" style="left:76px;bottom:12px" aria-label="下">↓</button>
-<button data-k="90" style="right:88px;bottom:24px" aria-label="Zボタン ダッシュ">②Z</button><button data-k="16" style="right:14px;bottom:64px" aria-label="Shiftボタン ジャンプ">①⇧</button>
-<button data-k="8" style="right:14px;bottom:146px;width:48px;height:48px;font-size:12px" aria-label="タイトルへ戻る">BS</button>
-</div>
+<div class="zone" id="zl"><div id="base"><i data-d="37" style="left:13%;top:50%">◀</i><i data-d="39" style="left:87%;top:50%">▶</i><i data-d="38" style="left:50%;top:13%">▲</i><i data-d="40" style="left:50%;top:87%">▼</i></div><div id="knob"></div><button class="mini" id="tback">もどる</button></div>
+<div class="zone" id="zr"><div class="act" data-k="90"></div><div class="act" data-k="16"></div><button class="mini" id="tpause">一時停止</button><button class="mini" id="tfull">全画面</button></div>
+</div></div>
 <img id="logo" alt="" hidden src="data:image/png;base64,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">
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
@@ -3733,7 +3745,7 @@ function padKeys(S){const G=navigator.getGamepads?[...navigator.getGamepads()].f
   if(B(0))S.add(16);if(B(1)||B(2))S.add(90);if(B(3)||B(8))S.add(8);if(B(4))S.add(33);if(B(5))S.add(34);if(B(9))S.add(13);}
 function al_gkey(){
   const S=new Set([...held,...latch,...touchHeld]);latch.clear();try{padKeys(S);}catch{}
-  if(tapped){tapped=false;if(tapOK)S.add(90);}
+  if(tapped){tapped=false;if(tapOK||(playing&&playing.pause===2))S.add(90);}
   if(!inPlay&&S.has(13))S.add(90);
   ko=0;for(let n=0;n<200;n++){const K=k[n];K[0]=S.has(n)?1:0;if(!K[0]){K[1]=0;K[2]=0;}else{ko=1;if(K[2]===0){K[1]=1;K[2]=1;}else K[1]=0;}}
 }
@@ -3866,16 +3878,25 @@ function gameTick(dt){
   prv.al=playing&&!(playing.hold>0)?Math.min(1,acc/wt):1;
 }
 let last=0,slow=0,quality=2;
-function resize(){const w=innerWidth,h=innerHeight,q=Math.min(w/320,h/240),touch=document.body.classList.contains('touch');let s0=q;if(touch&&h>w)s0=Math.min(w/320,(h-190)/240);
-  const W=Math.floor(320*s0),H=Math.floor(240*s0);frame.style.width=W+'px';frame.style.height=H+'px';document.documentElement.style.setProperty('--k',s0);
-  R3.setPixelRatio(quality===2?Math.min(devicePixelRatio||1,2):quality===1?1:.7);R3.setSize(W,H,false);}
+const isTouch=()=>document.body.classList.contains('touch');
+let rotated=false;
+/* 端末が縦持ち(または回転ロック中)なら全体を90度回して、常に横画面として表示する */
+function resize(){
+  const iw=innerWidth,ih=innerHeight,touch=isTouch(),app=$('app');rotated=touch&&ih>iw;
+  const w=rotated?ih:iw,h=rotated?iw:ih;
+  app.style.width=w+'px';app.style.height=h+'px';app.style.transform=rotated?`translateX(${iw}px) rotate(90deg)`:'';
+  const s0=Math.min((touch?w-2*86:w)/320,h/240),W=Math.floor(320*s0),H=Math.floor(240*s0);
+  frame.style.width=W+'px';frame.style.height=H+'px';document.documentElement.style.setProperty('--k',s0);
+  R3.setPixelRatio(quality===2?Math.min(devicePixelRatio||1,2):quality===1?1:.7);R3.setSize(W,H,false);
+  if(touch)layoutTouch((w-W)/2,h);
+}
 function tick(ts){
   const dt=Math.min(.1,(ts-last)/1000||0);last=ts;now+=dt;
-  gameTick(dt);render(dt);drawHud();
+  gameTick(dt);render(dt);drawHud();touchState();
   if(dt>.036&&document.visibilityState==='visible'){if(++slow>70&&quality>0){quality--;slow=0;resize();if(!quality){PL.D.castShadow=false;UL.D.castShadow=false;}}}else if(slow>0)slow-=.5;
   if(!window.__manual)requestAnimationFrame(tick);
 }
-function toggleFull(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}catch{}}
+function toggleFull(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().then(()=>{if(isTouch()&&screen.orientation&&screen.orientation.lock)return screen.orientation.lock('landscape');}).catch(()=>{});}catch{}}
 
 /* ===== UI用3Dシーンの部品 ===== */
 const uiG={};
@@ -3971,7 +3992,7 @@ async function ConfigM(){
   let sel=0;mode='ui';showUI('cfg');uiDraw=faceDraw;black(true);
   const draw=()=>{cls();const D=document.createElement('div');D.className='shade';ui.appendChild(D);const C=n=>n===sel?'#fff':'#c8c8ff',o1=(n,a)=>a.map((q,w)=>(w===n?'◆':'　')+q).join(' ');
     mes(64,22,12,'#ff6060','CONFIG',{sh:'#000'});
-    [['CAMERA\n　'+o1(view,['正面','左上から','右下から'])],['BUTTON INPUT\n　'+o1(m[26],['NORMAL','REVERSE'])+'\n　'+(m[26]?'＊ジャンプ=Z　ダッシュ=Shift/X':'＊ジャンプ=Shift/X　ダッシュ=Z')],['SPEED\n　'+o1(m[27],['EASY','HARD'])+(m[27]?'':'\n　＊SCORE・LEVELは記録されません')],['ALL STAGE（確認用）\n　'+o1(unlock,['OFF','ON'])],['BACK']].forEach(([q],n)=>mes(64,[44,74,116,158,188][n],12,C(n),q,{sh:'#000'}));};
+    [['CAMERA\n　'+o1(view,['正面','左上から','右下から'])],['BUTTON INPUT\n　'+o1(m[26],['NORMAL','REVERSE'])+'\n　'+(isTouch()?'＊ジャンプとダッシュの位置が入れ替わります':m[26]?'＊ジャンプ=Z　ダッシュ=Shift/X':'＊ジャンプ=Shift/X　ダッシュ=Z')],['SPEED\n　'+o1(m[27],['EASY','HARD'])+(m[27]?'':'\n　＊SCORE・LEVELは記録されません')],['ALL STAGE（確認用）\n　'+o1(unlock,['OFF','ON'])],['BACK']].forEach(([q],n)=>mes(64,[44,74,116,158,188][n],12,C(n),q,{sh:'#000'}));};
   draw();await wipeIn();
   for(;;){await wait(1);al_gkey();const L=k[37][1],Rr=k[39][1];
     if(L||Rr){const D=Rr?1:-1;if(sel<4)sfx(11);if(sel===0)view=Math.max(0,Math.min(2,view+D));if(sel===1)m[26]=Rr?1:0;if(sel===2)m[27]=Rr?1:0;if(sel===3)unlock=Rr?1:0;draw();}
@@ -4007,7 +4028,7 @@ async function playFlow(){
     mes(16,26,16,'#fff',m[20]===31?`FINAL!   LEVEL ${m[22]}`+(sel?'':` SCORE ${m[0]}`):`STAGE ${m[20]} LEVEL ${m[22]} `+(!sel?`SCORE ${m[0]}`:m[24]<31?`NEXT ${nx}`:''));
     mes(202,156,16,'#fff',`${m[5]} Ｘ`);mes(202,176,14,'#fff',`BEST TIME\n       ${g[m[20]]}`);
     if(sel){if(m[20]<stageMax()){const D=mes(16,10,12,'#a0a0a0','▲',{sh:0});D.classList.add('hit');D.onclick=ev=>{ev.stopPropagation();latch.add(38);};}if(m[20]!==1){const D=mes(16,48,12,'#a0a0a0','▼',{sh:0});D.classList.add('hit');D.onclick=ev=>{ev.stopPropagation();latch.add(40);};}}
-    mes(16,214,10,'#dc4040',(sel?'↑↓ ステージ選択　':'')+'Shift･Z START　　BS TITLE BACK',{sh:0});
+    mes(16,214,10,'#dc4040',(sel?'↑↓ ステージ選択　':'')+(isTouch()?'画面タップ START':'Shift･Z START　　BS TITLE BACK'),{sh:0});
     await ky_wait();
     if(k[8][1])return;
     if(sel){let mv=0;if(k[33][0])mv=10;else if(k[34][0])mv=-10;else if(k[38][0])mv=1;else if(k[40][0])mv=-1;if(mv){m[20]+=mv;continue;}}
@@ -4081,10 +4102,65 @@ async function Score_Rank(){
   await ky_wait();SOUND.stop(40);
 }
 /* ===== 起動 ===== */
-function touchUI(){const T=$('touch');for(const B of T.querySelectorAll('[data-k]')){const n=+B.dataset.k,on=ev=>{ev.preventDefault();touchHeld.add(n);latch.add(n);B.classList.add('on');},off=ev=>{ev.preventDefault();touchHeld.delete(n);B.classList.remove('on');};B.addEventListener('pointerdown',on);for(const q of['pointerup','pointercancel','pointerleave'])B.addEventListener(q,off);}
-  addEventListener('pointerdown',ev=>{if(ev.pointerType==='touch'&&!document.body.classList.contains('touch')){document.body.classList.add('touch');resize();}},true);
+/* --- タッチ操作 ---
+ 左: 指を置いた場所がホームポジション。そこから動かした距離で方向を判定。
+     離れすぎたらホームも指に付いてくるので、すぐ逆方向へ切り返せる。
+ 右: 指がボタンの上に「乗っているか」だけで判定。滑らせて移ってもよく、2つの間に置くと同時押し。 */
+const PADC={dead:11,vert:20,max:42,hit:1.24};
+const stick={id:null,hx:0,hy:0,x:0,y:0,rx:0,ry:0,keys:new Set()},thumbs=new Map(),acts=[];
+const setKey=(n,v)=>{if(v){if(!touchHeld.has(n)){touchHeld.add(n);latch.add(n);}}else touchHeld.delete(n);};
+/* 画面座標 → (回転を戻した)アプリ座標 */
+const appXY=ev=>rotated?[ev.clientY,innerWidth-ev.clientX]:[ev.clientX,ev.clientY];
+let zoneRX=0;
+let laid='';
+function layoutTouch(side,h){
+  const key=[side,h,rotated].join();if(key===laid)return;laid=key; // 画質変更だけなら押下状態を保つ
+  document.documentElement.style.setProperty('--base',Math.min(112,side-4)+'px');
+  document.documentElement.style.setProperty('--side',side+'px');zoneRX=(rotated?innerHeight:innerWidth)-side;
+  const cx=side/2,cy=h*.62,btn=Math.max(66,Math.min(88,h*.22,side-6));document.documentElement.style.setProperty('--btn',btn+'px');
+  stick.rx=cx;stick.ry=cy;
+  // 余白が広ければ斜め、狭ければ縦に2つ並べる
+  const dg=btn*1.12*Math.SQRT1_2/2*1.02,wide=side>btn*1.86,pos=wide?[[cx-dg,cy+dg],[cx+dg,cy-dg]]:[[cx,cy+btn*.56],[cx,cy-btn*.56]];
+  acts.forEach((A,n)=>{[A.x,A.y]=pos[n];A.r=btn/2;A.el.style.left=A.x+'px';A.el.style.top=A.y+'px';});
+  releaseTouch();
+}
+function drawStick(){
+  const on=stick.id!==null,hx=on?stick.hx:stick.rx,hy=on?stick.hy:stick.ry,B=$('base'),K=$('knob');
+  B.style.left=hx+'px';B.style.top=hy+'px';K.style.left=(on?stick.x:hx)+'px';K.style.top=(on?stick.y:hy)+'px';B.classList.toggle('on',on);K.classList.toggle('on',on);
+  for(const q of B.children)q.classList.toggle('on',touchHeld.has(+q.dataset.d));
+}
+function moveStick(){
+  let dx=stick.x-stick.hx,dy=stick.y-stick.hy;const L=Math.hypot(dx,dy);
+  if(L>PADC.max){const q=1-PADC.max/L;stick.hx+=dx*q;stick.hy+=dy*q;dx-=dx*q;dy-=dy*q;}
+  const ax=Math.abs(dx),ay=Math.abs(dy),X=ax>PADC.dead&&ax>ay*.45,Y=ay>PADC.vert&&ay>ax*.8;
+  setKey(37,X&&dx<0);setKey(39,X&&dx>0);setKey(38,Y&&dy<0);setKey(40,Y&&dy>0);drawStick();
+}
+function endStick(){stick.id=null;for(const n of[37,38,39,40])setKey(n,false);drawStick();}
+function checkActs(){for(const A of acts){let on=false;for(const[x,y]of thumbs.values())if(Math.hypot(x-A.x,y-A.y)<A.r*PADC.hit)on=true;setKey(A.k,on);A.el.classList.toggle('on',on);}}
+function releaseTouch(){thumbs.clear();checkActs();endStick();}
+let tuKey='';
+function touchState(){ // ボタン表示の更新
+  if(!isTouch())return;const key=[m[26],inPlay].join();if(key===tuKey)return;tuKey=key;
+  for(const A of acts)A.el.textContent=(A.k===16)===(m[26]===0)?'ジャンプ':'ダッシュ';
+  $('tpause').style.display=inPlay?'':'none';$('tback').style.display=inPlay?'none':'';$('tfull').style.display=!inPlay&&document.fullscreenEnabled?'':'none';
+}
+function touchUI(){
+  document.querySelectorAll('.act').forEach(el=>acts.push({el,k:+el.dataset.k,x:0,y:0,r:39}));
+  const zl=$('zl'),zr=$('zr'),cap=(el,ev)=>{ev.preventDefault();try{el.setPointerCapture(ev.pointerId);}catch{}};
+  zl.addEventListener('pointerdown',ev=>{if(ev.target.closest('.mini')||stick.id!==null)return;cap(zl,ev);stick.id=ev.pointerId;[stick.x,stick.y]=appXY(ev);stick.hx=stick.x;stick.hy=stick.y;moveStick();});
+  zl.addEventListener('pointermove',ev=>{if(ev.pointerId!==stick.id)return;[stick.x,stick.y]=appXY(ev);moveStick();});
+  const put=ev=>{const[x,y]=appXY(ev);thumbs.set(ev.pointerId,[x-zoneRX,y]);checkActs();};
+  zr.addEventListener('pointerdown',ev=>{if(ev.target.closest('.mini'))return;cap(zr,ev);put(ev);});
+  zr.addEventListener('pointermove',ev=>{if(thumbs.has(ev.pointerId))put(ev);});
+  for(const q of['pointerup','pointercancel','lostpointercapture']){zl.addEventListener(q,ev=>{if(ev.pointerId===stick.id)endStick();});zr.addEventListener(q,ev=>{if(thumbs.delete(ev.pointerId))checkActs();});}
+  for(const q of[zl,zr])for(const w of['touchstart','touchmove'])q.addEventListener(w,ev=>{if(!ev.target.closest('.mini'))ev.preventDefault();},{passive:false});
+  addEventListener('contextmenu',ev=>{if(isTouch())ev.preventDefault();});
+  addEventListener('blur',releaseTouch);document.addEventListener('visibilitychange',releaseTouch);
+  $('tback').onclick=()=>latch.add(8);$('tpause').onclick=()=>latch.add(32);$('tfull').onclick=toggleFull;
+  addEventListener('pointerdown',ev=>{if(ev.pointerType==='touch'&&!isTouch()){document.body.classList.add('touch');resize();}},true);
   if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
-  frame.addEventListener('click',()=>{window.focus();tapped=true;});$('full').onclick=ev=>{ev.stopPropagation();toggleFull();ev.target.blur();};}
+  frame.addEventListener('click',()=>{window.focus();tapped=true;});$('full').onclick=ev=>{ev.stopPropagation();toggleFull();ev.target.blur();};
+}
 async function boot(){
   await loadBean();await $('logo').decode();hero=new Meruko();star2=new Meruko();PS.add(hero.g);US.add(star2.g);star2.g.visible=false;
   buildUI();loadSave();touchUI();addEventListener('resize',resize);addEventListener('fullscreenchange',resize);resize();$('load').remove();
