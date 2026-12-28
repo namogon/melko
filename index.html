@@ -26,7 +26,9 @@ body{font-family:"DotGothic16","MS Gothic","Osaka-Mono",monospace;user-select:no
 /* 左右の操作エリア: 幅はゲーム画面の外側いっぱい(--side) */
 .zone{position:absolute;top:0;bottom:0;width:var(--side,120px);touch-action:none;z-index:3}
 #zl{left:0}#zr{right:0}
-#base,#knob,.act{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#touch>[data-c],#knob{position:absolute;transform:translate(-50%,-50%);z-index:4;touch-action:none}
+#base,#knob,.act,#ball,#lock{border-radius:50%}
+#knob,#base *,#lock *{pointer-events:none}
 #base{width:var(--base,112px);height:var(--base,112px);border:2px solid rgba(255,255,255,.28);background:radial-gradient(rgba(90,220,110,.16),rgba(40,70,60,.22));opacity:.7}
 #base::before{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.4)}
 #base i{position:absolute;font-style:normal;font-size:17px;line-height:1;color:rgba(255,255,255,.35);transform:translate(-50%,-50%)}
@@ -36,7 +38,15 @@ body{font-family:"DotGothic16","MS Gothic","Osaka-Mono",monospace;user-select:no
 #knob.on{opacity:.95}
 .act{width:var(--btn,78px);height:var(--btn,78px);display:grid;place-items:center;font-size:14px;border:2px solid rgba(255,255,255,.45);background:rgba(60,70,90,.45);color:#fff}
 .act.on{background:rgba(255,120,60,.85);border-color:#fff}
-.mini{position:absolute;top:10px;left:50%;transform:translateX(-50%);min-width:64px;height:40px;z-index:4;font-family:inherit;font-size:13px;color:#ddd;background:rgba(50,56,70,.5);border:1px solid #667;border-radius:9px;padding:0 8px;white-space:nowrap;touch-action:none}
+.mini{min-width:64px;height:40px;font-family:inherit;font-size:13px;color:#ddd;background:rgba(50,56,70,.5);border:1px solid #667;border-radius:9px;padding:0 8px;white-space:nowrap}
+#ball{width:var(--ball,60px);height:var(--ball,60px);cursor:grab}
+#lock{width:40px;height:40px;padding:0;display:grid;place-items:center;color:#aab;background:rgba(50,56,70,.5);border:1px solid #667}
+#editbar{display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;gap:10px;align-items:center;white-space:nowrap;font-size:13px;background:rgba(10,14,24,.88);border:1px solid #ffd040;border-radius:9px;padding:6px 8px 6px 12px}
+#editbar button{height:36px;font:inherit;font-family:inherit;color:#fff;background:#46506a;border:0;border-radius:7px;padding:0 10px}
+.edit #editbar{display:flex}
+.edit #touch>[data-c]{outline:2px dashed #ffd040;outline-offset:3px}
+.edit #lock{color:#201800;background:#ffd040;border-color:#fff;outline:none!important}
+.edit #tback,.edit #tmenu{pointer-events:auto}
 .touch #full{display:none}
 #full{position:fixed;right:8px;top:8px;z-index:3;font-size:14px;font-family:inherit;color:#ddd;background:rgba(0,0,0,.45);border:1px solid #555;border-radius:6px;padding:7px 10px;opacity:.55;cursor:pointer}
 #full:hover,#full:focus-visible{opacity:1}
@@ -46,8 +56,14 @@ body{font-family:"DotGothic16","MS Gothic","Osaka-Mono",monospace;user-select:no
 <div id="ui"></div><div id="wipe"></div><div id="load">読み込み中…</div></div>
 <button id="full" title="Fキーでも切り替え">全画面 F</button>
 <div id="touch">
-<div class="zone" id="zl"><div id="base"><i data-d="37" style="left:13%;top:50%">◀</i><i data-d="39" style="left:87%;top:50%">▶</i><i data-d="38" style="left:50%;top:13%">▲</i><i data-d="40" style="left:50%;top:87%">▼</i></div><div id="knob"></div><button class="mini" id="tback">もどる</button></div>
-<div class="zone" id="zr"><div class="act" data-k="90"></div><div class="act" data-k="16"></div><button class="mini" id="tpause">一時停止</button><button class="mini" id="tfull">全画面</button></div>
+<div class="zone" id="zl"></div><div class="zone" id="zr"></div>
+<div id="base" data-c="stick"><i data-d="37" style="left:13%;top:50%">◀</i><i data-d="39" style="left:87%;top:50%">▶</i><i data-d="38" style="left:50%;top:13%">▲</i><i data-d="40" style="left:50%;top:87%">▼</i></div><div id="knob"></div>
+<button id="lock" data-c="lock" aria-label="配置を変更"></button>
+<button class="mini" id="tback" data-c="back">もどる</button>
+<button class="mini" id="tmenu" data-c="menu">一時停止</button>
+<canvas id="ball" data-c="ball" width="132" height="132" role="img" aria-label="視点の球 ドラッグで回転 2回タップで正面"></canvas>
+<div class="act" data-c="dash" data-k="90"></div><div class="act" data-c="jump" data-k="16"></div>
+<div id="editbar">ボタンをドラッグして移動　鍵で固定<button id="preset">初期配置</button></div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
@@ -3560,7 +3576,7 @@ class Pools{
     this.std=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55});this.gls=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35});}
   get(kind){
     let a=this.q[kind];if(a)return a;
-    const flat=FLAT.has(kind),cap=flat?900:330;
+    const flat=FLAT.has(kind),cap=flat?900:/^b\d$/.test(kind)?3200:330;
     a=new THREE.InstancedMesh(GEO[kind],flat?new THREE.MeshBasicMaterial():kind.startsWith('bar')||kind[0]==='h'?this.gls:this.std,cap);
     a.frustumCulled=false;a.castShadow=!flat;a.receiveShadow=!flat;a.count=0;a.cap=cap;a.flat=flat;
     if(flat)a.setColorAt(0,this.C.set('#fff'));
@@ -3660,9 +3676,9 @@ function noise2(seed){const R=seedRnd(seed),N=64,a=Array.from({length:N*N},R),f=
   return(x,y)=>n(x,y)*.55+n(x*2+9,y*2+5)*.28+n(x*4+3,y*4+7)*.17;}
 /* 帯状グラデーションの空 */
 function sky(G,bands){const T=canvasTex(4,240,(x)=>{for(const[y,cl]of bands){x.fillStyle=cl;x.fillRect(0,y,4,240);}});
-  const M=new THREE.Mesh(new THREE.PlaneGeometry(20,15),new THREE.MeshBasicMaterial({map:T,depthWrite:false}));const[x,y,z,q]=back(160,120,-45);M.position.set(x,y,z);M.scale.set(q*1.5,q*1.0,1);G.add(M);
+  const M=new THREE.Mesh(new THREE.PlaneGeometry(20,15),new THREE.MeshBasicMaterial({map:T,depthWrite:false}));const[x,y,z,q]=back(160,120,-45);M.position.set(x,y,z);M.scale.set(q*2.2,q*1.0,1);G.add(M);
   // 上下の余白を端の色で埋める
-  for(const[sg,cl]of[[1,bands[0][1]],[-1,bands[bands.length-1][1]]]){const m2=new THREE.Mesh(new THREE.PlaneGeometry(80,20),new THREE.MeshBasicMaterial({color:cl}));m2.position.set(x,y+sg*(7.5*q+9.9),z-.1);G.add(m2);}}
+  for(const[sg,cl]of[[1,bands[0][1]],[-1,bands[bands.length-1][1]]]){const m2=new THREE.Mesh(new THREE.PlaneGeometry(110,34),new THREE.MeshBasicMaterial({color:cl}));m2.position.set(x,y+sg*(7.5*q+16.9),z-.1);G.add(m2);}}
 function stars(G,n,seed,maxY=130){const R=seedRnd(seed),P=[],C=[];for(let q=0;q<n;q++){const[x,y,z]=back(-40+R()*400,-10+R()*maxY,-40+R()*8);P.push(x,y,z);const w=.55+R()*.45,bl=R()<.3;C.push(bl?w*.5:w,bl?w*.6:w,w);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
   const S=new THREE.Points(g,new THREE.PointsMaterial({size:.17,vertexColors:true}));G.add(S);return S;}
@@ -3676,19 +3692,22 @@ function range(G,seed,list,cl,ground,emissive){
   const R=seedRnd(seed),parts=[];
   for(const[px,py,w,zz,crater,c2]of list){const[x,y,z,q]=back(px,py,zz),base=back(0,262,zz)[1],h=y-base,[g,cl0]=mountain(R,w/16*q,h,c2||cl,crater);parts.push([g,cl0,x,base+h/2,z]);}
   const M=new THREE.Mesh(merge(parts),vmat());G.add(M);
-  if(ground){const pl=new THREE.PlaneGeometry(90,44,40,18).toNonIndexed(),a=pl.attributes.position,N=noise2(seed+5);for(let q=0;q<a.count;q++)a.setZ(q,N(a.getX(q)*.35+50,a.getY(q)*.35+50)*2.2);pl.computeVertexNormals();
-    const F=new THREE.Mesh(pl,new THREE.MeshStandardMaterial({color:ground,flatShading:true,roughness:1}));F.rotation.x=-Math.PI/2;F.position.set(CX,-20.5,-24);G.add(F);}
+  if(ground){const pl=new THREE.PlaneGeometry(130,60,56,24).toNonIndexed(),a=pl.attributes.position,N=noise2(seed+5);for(let q=0;q<a.count;q++)a.setZ(q,N(a.getX(q)*.35+50,a.getY(q)*.35+50)*2.2);pl.computeVertexNormals();
+    const F=new THREE.Mesh(pl,new THREE.MeshStandardMaterial({color:ground,flatShading:true,roughness:1}));F.rotation.x=-Math.PI/2;F.position.set(CX,-20.5,-20);G.add(F);}
 }
 function wallBricks(G){
   const n=[],R=seedRnd(5),M4=new THREE.Matrix4(),cl=new C3();
-  const g=new THREE.BoxGeometry(.93,.42,.5),I=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({roughness:.85}),46*28);let q=0;
-  for(let y=0;y<46;y++)for(let x=0;x<28;x++){M4.makeTranslation(CX-14+x+(y%2)*.5,CY+11.4-y*.5,-1.45+R()*.14);I.setMatrixAt(q,M4);const v=.86+R()*.2;I.setColorAt(q++,cl.set('#8f5f86').multiplyScalar(v));}
-  I.receiveShadow=true;G.add(I);const B=new THREE.Mesh(new THREE.PlaneGeometry(34,28),new THREE.MeshStandardMaterial({color:'#4a2c48'}));B.position.set(CX,CY,-1.4);G.add(B);}
+  const g=new THREE.BoxGeometry(.93,.42,.5),I=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({roughness:.85}),66*44);let q=0;
+  for(let y=0;y<66;y++)for(let x=0;x<44;x++){M4.makeTranslation(CX-22+x+(y%2)*.5,CY+16.4-y*.5,-1.45+R()*.14);I.setMatrixAt(q,M4);const v=.86+R()*.2;I.setColorAt(q++,cl.set('#8f5f86').multiplyScalar(v));}
+  I.receiveShadow=true;G.add(I);const B=new THREE.Mesh(new THREE.PlaneGeometry(80,64),new THREE.MeshStandardMaterial({color:'#4a2c48'}));B.position.set(CX,CY,-1.4);G.add(B);}
 function wallStones(G){
-  const R=seedRnd(8),g=new THREE.IcosahedronGeometry(.5,1).toNonIndexed(),I=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({roughness:.8,flatShading:true}),44*34),O=new THREE.Object3D(),cl=new C3();let q=0;
-  g.computeVertexNormals();
-  for(let y=0;y<34;y++)for(let x=0;x<44;x++){O.position.set(CX-14.3+x*.66+(y%2)*.33+(R()-.5)*.16,CY+11+-y*.66+(R()-.5)*.16,-1.65+R()*.12);O.rotation.set(R()*6,R()*6,R()*6);O.scale.set(.74+R()*.3,.68+R()*.28,.62);O.updateMatrix();I.setMatrixAt(q,O.matrix);cl.set(R()<.2?'#4e6f96':'#456078').multiplyScalar(.75+R()*.35);I.setColorAt(q++,cl);}
-  I.receiveShadow=true;G.add(I);const B=new THREE.Mesh(new THREE.PlaneGeometry(34,28),new THREE.MeshStandardMaterial({color:'#16222e'}));B.position.set(CX,CY,-1.7);G.add(B);}
+  const R=seedRnd(8),O=new THREE.Object3D(),cl=new C3(),mt=new THREE.MeshStandardMaterial({roughness:.8,flatShading:true});
+  // 画面内は細かい石、視点を振った時だけ見える外周は粗い石で軽くする
+  const mk=(dt,n)=>{const g=new THREE.IcosahedronGeometry(.5,dt);g.computeVertexNormals();const I=new THREE.InstancedMesh(g,mt,n);I.n=0;return I;},I=mk(1,1800),I2=mk(0,2600);
+  for(let y=-8;y<42;y++)for(let x=-11;x<55;x++){O.position.set(CX-14.3+x*.66+(y%2?.33:0)+(R()-.5)*.16,CY+11-y*.66+(R()-.5)*.16,-1.65+R()*.12);O.rotation.set(R()*6,R()*6,R()*6);O.scale.set(.74+R()*.3,.68+R()*.28,.62);O.updateMatrix();
+    const W=Math.abs(O.position.x-CX)<13&&Math.abs(O.position.y-CY)<9.5?I:I2;W.setMatrixAt(W.n,O.matrix);cl.set(R()<.2?'#4e6f96':'#456078').multiplyScalar(.75+R()*.35);W.setColorAt(W.n++,cl);}
+  I.count=I.n;I2.count=I2.n;I2.receiveShadow=true;I2.frustumCulled=I.frustumCulled=false;G.add(I2);
+  I.receiveShadow=true;G.add(I);const B=new THREE.Mesh(new THREE.PlaneGeometry(80,64),new THREE.MeshStandardMaterial({color:'#16222e'}));B.position.set(CX,CY,-1.7);G.add(B);}
 /* 緑パネル: map05.bmp の32x32パターンを矩形に分解して浮き彫りに */
 function wallPanels(G){
   const row=PAT05.rows,W=32,H=32,used=new Uint8Array(W*H),parts=[],hgt=PAT05.h;
@@ -3697,9 +3716,9 @@ function wallPanels(G){
     out:while(y+h<H){for(let q=0;q<w;q++)if(row[y+h][x+q]!==ch||used[(y+h)*W+x+q])break out;h++;}
     for(let a=0;a<h;a++)for(let q=0;q<w;q++)used[(y+a)*W+x+q]=1;
     const hh=hgt[ch];parts.push([BOX,PAT05.c[ch],(x+w/2)/16,-(y+h/2)/16,hh/2,w/16,h/16,hh]);}
-  const I=new THREE.InstancedMesh(merge(parts),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6}),15*12),M4=new THREE.Matrix4();let q=0;
-  for(let y=0;y<12;y++)for(let x=0;x<15;x++)I.setMatrixAt(q++,M4.makeTranslation(-4+x*2,4-y*2,-1.75));
-  I.receiveShadow=true;G.add(I);const B=new THREE.Mesh(new THREE.PlaneGeometry(34,28),new THREE.MeshStandardMaterial({color:'#04041c'}));B.position.set(CX,CY,-1.7);G.add(B);}
+  const I=new THREE.InstancedMesh(merge(parts),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6}),23*17),M4=new THREE.Matrix4();let q=0;
+  for(let y=0;y<17;y++)for(let x=0;x<23;x++)I.setMatrixAt(q++,M4.makeTranslation(-12+x*2,8-y*2,-1.75));
+  I.receiveShadow=true;G.add(I);const B=new THREE.Mesh(new THREE.PlaneGeometry(80,64),new THREE.MeshStandardMaterial({color:'#04041c'}));B.position.set(CX,CY,-1.7);G.add(B);}
 function moonMesh(rad){const N=noise2(31),R=seedRnd(4),T=canvasTex(256,128,(x)=>{for(let a=0;a<128;a++)for(let q=0;q<256;q++){const v=N(q/256*16,a/9),k2=v>.55?150:v>.45?178:200;x.fillStyle=`rgb(${k2},${k2},${k2-4})`;x.fillRect(q,a,1,1);}
     for(let q=0;q<46;q++){const X=R()*256,Y=14+R()*100,rr=2+R()*6;x.fillStyle='#8f8f8c';x.beginPath();x.arc(X,Y,rr,0,7);x.fill();x.fillStyle='#d8d8d4';x.beginPath();x.arc(X-1,Y-1,rr*.72,0,7);x.fill();x.fillStyle='#a4a4a0';x.beginPath();x.arc(X,Y,rr*.6,0,7);x.fill();}});
   return new THREE.Mesh(new THREE.SphereGeometry(rad,40,28),new THREE.MeshStandardMaterial({map:T,roughness:1,emissive:'#333'}));}
@@ -3713,25 +3732,26 @@ function makeBG(n){
   if(BGCACHE[n])return BGCACHE[n];
   const G=new THREE.Group();G.tick=()=>{};G.amb=1;G.sun=1;
   if(n===1){sky(G,[[0,'#0000a0'],[32,'#1a1ac8'],[72,'#3232e0'],[112,'#5050ff'],[128,'#6e6eff'],[144,'#8c8cff'],[160,'#a8a8e8'],[176,'#c4c4ff']]);stars(G,14,3,115);
-    range(G,11,[[35,152,120,-30],[138,172,110,-27],[240,163,125,-29],[306,172,95,-25],[-30,176,95,-24],[88,196,80,-21],[188,194,85,-21],[272,200,75,-19]],'#00a894','#008c7c');}
+    range(G,11,[[35,152,120,-30],[138,172,110,-27],[240,163,125,-29],[306,172,95,-25],[-30,176,95,-24],[88,196,80,-21],[188,194,85,-21],[272,200,75,-19],[-105,160,110,-27],[385,158,120,-28],[-160,180,100,-25],[450,176,100,-25]],'#00a894','#008c7c');}
   if(n===6||n===7||n===8||n===0)G.night=true;
   if(n===6){sky(G,[[0,'#1a2838'],[60,'#20303f'],[120,'#28405a'],[170,'#304c70']]);stars(G,70,9,160);
-    range(G,11,[[35,152,120,-30],[138,172,110,-27],[240,163,125,-29],[306,172,95,-25],[-30,176,95,-24],[88,196,80,-21],[188,194,85,-21],[272,200,75,-19]],'#007868','#00483c');
+    range(G,11,[[35,152,120,-30],[138,172,110,-27],[240,163,125,-29],[306,172,95,-25],[-30,176,95,-24],[88,196,80,-21],[188,194,85,-21],[272,200,75,-19],[-105,160,110,-27],[385,158,120,-28],[-160,180,100,-25],[450,176,100,-25]],'#007868','#00483c');
     const[x,y,z,q]=back(160,96,-32),M=moonMesh(18/16*q);M.position.set(x,y,z);G.add(M);G.tick=tm=>{M.rotation.y=tm*.05;};}
   if(n===2){sky(G,[[0,'#300000'],[24,'#480000'],[40,'#700000'],[64,'#a80000'],[96,'#cc1c1c'],[128,'#e43434']]);
-    const V=[[38,112],[140,130],[245,120],[308,130]];range(G,21,[[38,112,85,-24,.55],[140,130,70,-22,.45],[245,120,85,-24,.55],[308,130,70,-22,.45],[-30,158,60,-20],[90,160,60,-19],[195,160,60,-19]],'#5c1408',null);
-    const lt=canvasTex(128,64,x=>{const N=noise2(3);for(let a=0;a<64;a++)for(let q=0;q<128;q++){const v=N(q/6,a/5);x.fillStyle=v>.56?'#ffee50':v>.46?'#ffb400':v>.38?'#f07800':'#c83c00';x.fillRect(q,a,1,1);}});lt.wrapS=lt.wrapT=THREE.RepeatWrapping;lt.repeat.set(3,2);
-    const L=new THREE.Mesh(new THREE.PlaneGeometry(70,24),new THREE.MeshBasicMaterial({map:lt}));L.rotation.x=-1.25;const lp=back(160,216,-14);L.position.set(CX,lp[1]-2.6,-13);G.add(L);
-    const cr=new THREE.Mesh(new THREE.PlaneGeometry(80,10),new THREE.MeshBasicMaterial({color:'#4a1008'}));cr.position.set(CX,back(0,152,-25)[1]-5,-25);G.add(cr);
-    G.tick=(tm,P)=>{lt.offset.set(tm*.012,Math.sin(tm*.4)*.03);V.forEach(([px,py],v)=>{const[x,y,z,q]=back(px,py,v%2?-22:-24);for(let w=0;w<26;w++){const a=(w*.6180339+tm*(.55+w%5*.05))%1,hh=(w%4===0?4.6:3.2)*q*.62;const dx=Math.sin(w*12.9+v)*a*.55*q,yy=y+hh*a*(1.5-a*.75),s=(1-a)*.3*q*.62+.05;P.put('flame',x+dx*(.4+a*.6),yy,z+.6,0,0,0,s,s*1.3,s,a<.35?'#fffbc0':a<.65?'#ffe020':'#ff8a10');}});};G.warm=true;}
+    const V=[[38,112],[140,130],[245,120],[308,130]];range(G,21,[[38,112,85,-24,.55],[140,130,70,-22,.45],[245,120,85,-24,.55],[308,130,70,-22,.45],[-30,158,60,-20],[90,160,60,-19],[195,160,60,-19],[-95,140,80,-24],[385,146,85,-24],[-150,160,80,-22],[440,160,80,-22]],'#5c1408',null);
+    const lt=canvasTex(128,64,x=>{const N=noise2(3);for(let a=0;a<64;a++)for(let q=0;q<128;q++){const v=N(q/6,a/5);x.fillStyle=v>.56?'#ffee50':v>.46?'#ffb400':v>.38?'#f07800':'#c83c00';x.fillRect(q,a,1,1);}});lt.wrapS=lt.wrapT=THREE.RepeatWrapping;lt.repeat.set(5,2);
+    const L=new THREE.Mesh(new THREE.PlaneGeometry(110,24),new THREE.MeshBasicMaterial({map:lt}));L.rotation.x=-1.25;const lp=back(160,216,-14);L.position.set(CX,lp[1]-2.6,-13);G.add(L);
+    const cr=new THREE.Mesh(new THREE.PlaneGeometry(120,10),new THREE.MeshBasicMaterial({color:'#4a1008'}));cr.position.set(CX,back(0,152,-25)[1]-5,-25);G.add(cr);
+    const P=new Pools(G);G.tick=tm=>{P.begin();lt.offset.set(tm*.012,Math.sin(tm*.4)*.03);V.forEach(([px,py],v)=>{const[x,y,z,q]=back(px,py,v%2?-22:-24);for(let w=0;w<26;w++){const a=(w*.6180339+tm*(.55+w%5*.05))%1,hh=(w%4===0?4.6:3.2)*q*.62;const dx=Math.sin(w*12.9+v)*a*.55*q,yy=y+hh*a*(1.5-a*.75),s=(1-a)*.3*q*.62+.05;P.put('flame',x+dx*(.4+a*.6),yy,z+.6,0,0,0,s,s*1.3,s,a<.35?'#fffbc0':a<.65?'#ffe020':'#ff8a10');}});P.end();};G.warm=true;}
+  G.wall=n>2&&n<6;
   if(n===3)wallBricks(G);
   if(n===4)wallStones(G);
   if(n===5)wallPanels(G);
   if(n===7||n===0){const B=new THREE.Mesh(new THREE.PlaneGeometry(90,70),new THREE.MeshBasicMaterial({color:n?'#1a2636':'#000006'}));B.position.set(CX,CY,-46);G.add(B);const S=stars(G,160,17,260);
     if(n===7){const[x,y,z,q]=back(160,100,-22),E=earthMesh(43/16*q);E.position.set(x,y,z);E.rotation.z=.35;G.add(E);G.tick=tm=>{E.rotation.y=tm*.12;};}}
   if(n===8){const N=noise2(41);
-    const slab=(top)=>{const g=new THREE.PlaneGeometry(44,14,66,22).toNonIndexed(),a=g.attributes.position;for(let q=0;q<a.count;q++){const x=a.getX(q),y=a.getY(q);a.setZ(q,N(x*.55+80,y*1.5+90+(top?30:0))*2.6+(top?1:-1)*(y)*.35);}g.computeVertexNormals();const M=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#2c426c',flatShading:true,roughness:.8}));M.position.set(CX,CY+(top?10.2:-10.4),-7);G.add(M);};slab(true);slab(false);
-    const B=new THREE.Mesh(new THREE.PlaneGeometry(60,44),new THREE.MeshBasicMaterial({color:'#0a0c12'}));B.position.set(CX,CY,-9);G.add(B);
+    const slab=(top)=>{const g=new THREE.PlaneGeometry(60,20,80,28).toNonIndexed(),a=g.attributes.position;for(let q=0;q<a.count;q++){const x=a.getX(q),y=a.getY(q);a.setZ(q,N(x*.55+80,y*1.5+90+(top?30:0))*2.6+(top?1:-1)*(y+(top?3:-3))*.35);}g.computeVertexNormals();const M=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#2c426c',flatShading:true,roughness:.8}));M.position.set(CX,CY+(top?13.2:-13.4),-7);G.add(M);};slab(true);slab(false);
+    const B=new THREE.Mesh(new THREE.PlaneGeometry(90,60),new THREE.MeshBasicMaterial({color:'#0a0c12'}));B.position.set(CX,CY,-9);G.add(B);
     const R=seedRnd(19),bolts=[];for(const px of[25,110,120,205,215,275,285]){const seg=[];const go=(x,y,len,w,dp)=>{while(len>0){const nx=x+(R()-.5)*1.1,ny=y-.35-R()*.5,L=Math.hypot(nx-x,ny-y);seg.push([BOX,'#4a74d8',(x+nx)/2,(y+ny)/2,0,w,L+.03,w,0,0,Math.atan2(ny-y,nx-x)-Math.PI/2]);if(dp<2&&R()<.33)go(nx,ny,len*.45,w*.6,dp+1);x=nx;y=ny;len-=L;}};go(0,0,9.5,.085,0);const mt=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true}),M=new THREE.Mesh(merge(seg),mt),pp=back(px,62,-6);M.position.set(pp[0],pp[1],-6);G.add(M);bolts.push(mt);}
     G.tick=tm=>bolts.forEach((q,n)=>{q.opacity=.4+.45*Math.max(0,Math.sin(tm*(.7+n*.13)+n*2.1))+.1*Math.sin(tm*9+n);});}
   return BGCACHE[n]=G;
@@ -3749,7 +3769,7 @@ function padKeys(S){const G=navigator.getGamepads?[...navigator.getGamepads()].f
 function al_gkey(){
   const S=new Set([...held,...latch,...touchHeld]);for(const n of latch)k[n][2]=0; // 新しく押されたキーは必ず「押した瞬間」として扱う
   latch.clear();try{padKeys(S);}catch{}
-  if(tapped){tapped=false;if(tapOK||(playing&&playing.pause===2))S.add(90);}
+  if(tapped){tapped=false;if(!editing)if(tapOK||(playing&&playing.pause===2))S.add(90);}
   if(!inPlay&&S.has(13))S.add(90);
   ko=0;for(let n=0;n<200;n++){const K=k[n];K[0]=S.has(n)?1:0;if(!K[0]){K[1]=0;K[2]=0;}else{ko=1;if(K[2]===0){K[1]=1;K[2]=1;}else K[1]=0;}}
 }
@@ -3765,11 +3785,15 @@ const SOUND={play(no,loop){},stop(no){}};
 const sfx=(no,loop=false)=>SOUND.play(no,loop);
 
 /* ===== 記録 (melko.dat / score.dat) ===== */
-let view=0,unlock=0;
+const VIEW0=[0,.088];           // 視点の初期値 [左右, 上下] ラジアン
+let vYaw=VIEW0[0],vPitch=VIEW0[1],padPos={},unlock=0; // padPos: スマホのボタン配置 {名前:[横,縦]} 画面に対する割合
 function loadSave(){let D={};try{D=JSON.parse(localStorage.getItem('melko3d')||'{}');}catch{}
-  const sv=D.sv||[0,10,0,0,1,0,0,0];view=D.view||0;m[24]=Math.max(10,sv[1]);m[25]=sv[2];m[26]=sv[3];m[27]=sv[4];m[28]=sv[5];m[22]=sv[6];m[32]=sv[7];(D.g||[]).forEach((v,n)=>g[n]=v);savedG=[...g];}
+  const sv=D.sv||[0,10,0,0,1,0,0,0];if(Array.isArray(D.cam))setView(D.cam[0],D.cam[1]);padPos=D.pad||{};m[24]=Math.max(10,sv[1]);m[25]=sv[2];m[26]=sv[3];m[27]=sv[4];m[28]=sv[5];m[22]=sv[6];m[32]=sv[7];(D.g||[]).forEach((v,n)=>g[n]=v);savedG=[...g];}
 let savedG=[];
-function MSAVE(){if(m[21]===1)savedG=[...g];try{localStorage.setItem('melko3d',JSON.stringify({sv:[0,m[24],m[25],m[26],m[27],m[28],m[22],m[32]],g:savedG,view}));}catch{}}
+function MSAVE(){if(m[21]===1)savedG=[...g];try{localStorage.setItem('melko3d',JSON.stringify({sv:[0,m[24],m[25],m[26],m[27],m[28],m[22],m[32]],g:savedG,cam:[vYaw,vPitch],pad:padPos}));}catch{}}
+/* 視点・配置だけを保存 (スコアには触らない) */
+function savePrefs(){try{const D=JSON.parse(localStorage.getItem('melko3d')||'{}');D.cam=[vYaw,vPitch];D.pad=padPos;localStorage.setItem('melko3d',JSON.stringify(D));}catch{}}
+function setView(y,p){vYaw=Math.max(-.56,Math.min(.56,+y||0));vPitch=Math.max(-.38,Math.min(.55,+p||0));}
 const stageMax=()=>unlock?31:m[24];
 
 /* ===== 画面(文字) : 320x240ドット座標 ===== */
@@ -3806,15 +3830,27 @@ function covered(x,y,w,h){ // 単位160
   for(let a=x0;a<=x1;a++)for(let q=y0;q<=y1;q++)if(b[a][q])return true;
   for(let q=0;q<100;q++){const L=l[q];if(L[0]&&!(L[0]===9&&L[4]<=0)&&L[1]<x+w-8&&L[1]+160>x+8&&L[2]<y+h-8&&L[2]+80>y+8)return true;}
   return false;}
+/* 画面端のブロックは、その外側にも同じブロックを並べる(見た目だけ。判定には無関係) */
+const EDGE=19,clampX=x=>Math.max(0,Math.min(19,x)),clampY=y=>Math.max(0,Math.min(14,y)),blockAt=(x,y)=>b[clampX(x)][clampY(y)];
+const BP=new Pools(PS),bgPivot=new THREE.Group();bgPivot.position.set(CX,CY,0);
+/* 遠景は別シーンに先に描き、奥行きを消してから本編を重ねる(遠景がブロックに食い込まない)。壁の背景は影を受けるので本編側 */
+const BGS=new THREE.Scene(),BGL=lights(BGS,false);
+function renderPlay(){if(curBG&&!curBG.wall){R3.render(BGS,cam);R3.clearDepth();}R3.render(PS,cam);}
+let blockKey='';
+function drawBlocks(){
+  let key='';for(let x=0;x<20;x++)for(let y=0;y<15;y++)key+=b[x][y];if(key===blockKey)return;blockKey=key;
+  BP.begin();for(let x=-EDGE;x<20+EDGE;x++)for(let y=-EDGE;y<15+EDGE;y++){const v=blockAt(x,y);if(v)BP.put('b'+v,x+.5,-y-.5);}BP.end();
+}
 const BARIX=[0,0,0,1,1,5,3,2,4,7,6];
 function drawPlay(dt,still){
   const P=PP,tm=now;P.begin();
-  if(curBG!==makeBG(m[30]||1)){if(curBG)PS.remove(curBG);curBG=makeBG(m[30]||1);PS.add(curBG);
-    PL.H.intensity=curBG.night?1.55:1.7;PL.H.groundColor.set(curBG.warm?'#b04020':'#707488');}
-  curBG.tick(tm,P);
-  for(let x=0;x<20;x++)for(let y=0;y<15;y++){const v=b[x][y];if(v)P.put('b'+v,x+.5,-y-.5);}
+  if(curBG!==makeBG(m[30]||1)){if(curBG)bgPivot.remove(curBG);curBG=makeBG(m[30]||1);curBG.position.set(-CX,-CY,0);bgPivot.add(curBG);(curBG.wall?PS:BGS).add(bgPivot);
+    for(const q of[PL,BGL]){q.H.intensity=curBG.night?1.55:1.7;q.H.groundColor.set(curBG.warm?'#b04020':'#707488');}}
+  const f=curBG.wall?0:.9;bgPivot.rotation.set(-(vPitch-VIEW0[1])*f,vYaw*f,0,'YXZ');
+  curBG.tick(tm);drawBlocks();
   for(let q=0;q<100;q++){const L=l[q],T=L[0];if(!T||(T===9&&L[4]<=0))continue;
     const mv=prv.l[q][0]===T,x=(mv?lerpP(prv.l[q][1],L[1]):L[1])/160,y=(mv?lerpP(prv.l[q][2],L[2]):L[2])/160;
+    if((x<-.55||x>19.55||y<-.55||y>14.6)&&blockAt(Math.floor(x+.5),Math.floor(y+.25)))continue; // 画面外は延長ブロックの中
     P.put('bar'+BARIX[T],x+.5,-y+.008,b[Math.min(19,Math.max(0,Math.round(x)))][Math.max(0,Math.min(15,Math.floor(y+.25)))]?.26:0,0,0,0,1,1,1.04);
     if(T===8){const a=(tm*1.3+q*.3)%1;P.put('bit',x+.5,-y+.12+a*.75,.1,0,tm*4,0,.09*(1-a),.12*(1-a),.09*(1-a),'#8cff8c');}}
   for(let q=0;q<100;q++){const I=p[q],T=I[0];if(!T)continue;const x=I[1]+.5,y=-I[2]-.5,zz=covered(I[1]*160,I[2]*160,160,160)?.62:0,w=Math.sin(tm*3+I[1]*.9+I[2]*1.3);
@@ -3846,15 +3882,22 @@ function drawPlay(dt,still){
   ring.visible=m[7]>1&&!still;if(ring.visible){const n=(m[7]>>1)/7;ring.position.set(X/160,-(Y+8)/160,prv.zH);ring.scale.setScalar(.55+n*.6);ring.rotation.set(tm*5,tm*7,0);ring.S.material.opacity=.1+n*.5;}
   const sx=(X/160-10)*.16,sy=(-Y/160+7.5)*.1;view3.x+=(sx-view3.x)*Math.min(1,dt*4);view3.y+=(sy-view3.y)*Math.min(1,dt*4);
 }
-const VIEWS=[[0,3.4,1],[-9.5,8,1.1],[8.5,-3,1.1]];
-function setCam(play){const[vx,vy,s0]=play?VIEWS[view]:[0,2,1];const D=DIST*(s0+(play&&!view?.012:0));cam.position.set(CX+vx+(play?view3.x*1.3:0),CY+vy+(play?view3.y*1.6:0),D*Math.cos(Math.atan2(Math.hypot(vx,vy),D)));cam.lookAt(CX+(play?view3.x*.05:0),CY,0);}
+/* 視点: 中心を向いたまま回り込み、ステージ全体(20x15)がちょうど収まる距離を自動で決める */
+const FITP=[[0,0],[20,0],[0,-15],[20,-15]],fv=new V3();
+function setCam(play){
+  const yw=play?vYaw+view3.x*.034:0,pt=play?vPitch+view3.y*.042:.05;let D=DIST;
+  for(let n=0;n<(play?4:1);n++){
+    cam.position.set(CX+Math.sin(yw)*Math.cos(pt)*D,CY+Math.sin(pt)*D,Math.cos(yw)*Math.cos(pt)*D);cam.lookAt(CX,CY,0);cam.updateMatrixWorld();
+    if(!play||n===3)break;let q=0;for(const[x,y]of FITP){fv.set(x,y,.3).project(cam);q=Math.max(q,Math.abs(fv.x),Math.abs(fv.y));}D*=1+(q/1.012-1)*.92;
+  }
+}
 let shake=0;
 function render(dt){
   const w=cv.width,h=cv.height;R3.setScissorTest(false);R3.setViewport(0,0,w/R3.getPixelRatio(),h/R3.getPixelRatio());R3.clear();
   if(mode==='black')return;
-  if(mode==='play'){drawPlay(dt);setCam(true);R3.render(PS,cam);return;}
+  if(mode==='play'){drawPlay(dt);setCam(true);renderPlay();return;}
   UP.begin();if(uiDraw)uiDraw(dt,UP);UP.end();setCam(false);R3.render(US,cam);
-  if(mode==='start'){drawPlay(dt,true);setCam(true);const q=w/R3.getPixelRatio()/320;const X=16*q,Yb=(240-72-120)*q;R3.setScissorTest(true);R3.setScissor(X,Yb,160*q,120*q);R3.setViewport(X,Yb,160*q,120*q);R3.clear();R3.render(PS,cam);}
+  if(mode==='start'){drawPlay(dt,true);setCam(true);const q=w/R3.getPixelRatio()/320;const X=16*q,Yb=(240-72-120)*q;R3.setScissorTest(true);R3.setScissor(X,Yb,160*q,120*q);R3.setViewport(X,Yb,160*q,120*q);R3.clear();renderPlay();}
 }
 /* HUD : LIFE/TIME は元と同じ左上 */
 let hudKey='';
@@ -3865,6 +3908,7 @@ function drawHud(){const T=Math.max(0,m[6]),key=[m[5],m[20],m[0],T/212|0,mode].j
 let playing=null,acc=0,wt=32;
 function gameTick(dt){
   if(!playing)return;
+  if(editing){if(!playing.pause){playing.pause=1;mes(130,108,16,'#fff','PAUSE');}return;}
   if(playing.pause){al_gkey();if(playing.pause===1){if(!ko)playing.pause=2;}else if(ko){playing.pause=0;ui.textContent='';acc=0;}return;}
   acc=Math.min(acc+dt*1000,wt*3);
   while(acc>=wt&&playing&&!playing.pause){
@@ -4039,12 +4083,13 @@ async function ConfigM(){
   let sel=0;mode='ui';showUI('cfg');uiDraw=faceDraw;black(true);
   const draw=()=>{cls();const D=document.createElement('div');D.className='shade';ui.appendChild(D);const C=n=>n===sel?'#fff':'#c8c8ff',o1=(n,a)=>a.map((q,w)=>(w===n?'◆':'　')+q).join(' ');
     mes(64,22,12,'#ff6060','CONFIG',{sh:'#000'});
-    [['CAMERA\n　'+o1(view,['正面','左上から','右下から'])],['BUTTON INPUT\n　'+o1(m[26],['NORMAL','REVERSE'])+'\n　'+(isTouch()?'＊ジャンプとダッシュの位置が入れ替わります':m[26]?'＊ジャンプ=Z　ダッシュ=Shift/X':'＊ジャンプ=Shift/X　ダッシュ=Z')],['SPEED\n　'+o1(m[27],['EASY','HARD'])+(m[27]?'':'\n　＊SCORE・LEVELは記録されません')],['ALL STAGE（確認用）\n　'+o1(unlock,['OFF','ON'])],['BACK']].forEach(([q],n)=>mes(64,[44,74,116,158,188][n],12,C(n),q,{sh:'#000'}));};
+    [['BUTTON INPUT\n　'+o1(m[26],['NORMAL','REVERSE'])+'\n　'+(isTouch()?'＊ジャンプとダッシュの位置が入れ替わります':m[26]?'＊ジャンプ=Z　ダッシュ=Shift/X':'＊ジャンプ=Shift/X　ダッシュ=Z')],['SPEED\n　'+o1(m[27],['EASY','HARD'])+(m[27]?'':'\n　＊SCORE・LEVELは記録されません')],['ALL STAGE（確認用）\n　'+o1(unlock,['OFF','ON'])],['BACK']].forEach(([q],n)=>mes(64,[50,98,146,184][n],12,C(n),q,{sh:'#000'}));
+    mes(64,214,10,'#a8a8c8',isTouch()?'＊視点は右上の球をドラッグ':'＊視点はゲーム画面をドラッグ（ダブルクリックで正面）',{sh:'#000',b:false});};
   draw();await wipeIn();
   for(;;){await wait(1);al_gkey();const L=k[37][1],Rr=k[39][1];
-    if(L||Rr){const D=Rr?1:-1;if(sel<4)sfx(11);if(sel===0)view=Math.max(0,Math.min(2,view+D));if(sel===1)m[26]=Rr?1:0;if(sel===2)m[27]=Rr?1:0;if(sel===3)unlock=Rr?1:0;draw();}
-    if(k[38][1]){sel=Math.max(0,sel-1);sfx(11);draw();}if(k[40][1]){sel=Math.min(4,sel+1);sfx(11);draw();}
-    if((okKey()&&sel===4)||k[8][1]){sfx(1);MSAVE();return;}}
+    if(L||Rr){if(sel<3)sfx(11);if(sel===0)m[26]=Rr?1:0;if(sel===1)m[27]=Rr?1:0;if(sel===2)unlock=Rr?1:0;draw();}
+    if(k[38][1]){sel=Math.max(0,sel-1);sfx(11);draw();}if(k[40][1]){sel=Math.min(3,sel+1);sfx(11);draw();}
+    if((okKey()&&sel===3)||k[8][1]){sfx(1);MSAVE();return;}}
 }
 /* めるこが歩いてくる場面 (オープニング / デモ1 / デモ2 共通) */
 async function walkIn(kind){
@@ -4154,22 +4199,21 @@ async function Score_Rank(){
      離れすぎたらホームも指に付いてくるので、すぐ逆方向へ切り返せる。
  右: 指がボタンの上に「乗っているか」だけで判定。滑らせて移ってもよく、2つの間に置くと同時押し。 */
 const PADC={dead:11,vert:20,max:42,hit:1.24};
-const stick={id:null,hx:0,hy:0,x:0,y:0,rx:0,ry:0,keys:new Set()},thumbs=new Map(),acts=[];
+const stick={id:null,hx:0,hy:0,x:0,y:0,rx:0,ry:0,keys:new Set()},thumbs=new Map();
 const setKey=(n,v)=>{if(v){if(!touchHeld.has(n)){touchHeld.add(n);latch.add(n);}}else touchHeld.delete(n);};
 /* 画面座標 → (回転を戻した)アプリ座標 */
 const appXY=ev=>rotated?[ev.clientY,innerWidth-ev.clientX]:[ev.clientX,ev.clientY];
-let zoneRX=0;
-let laid='';
-function layoutTouch(side,h){
-  const key=[side,h,rotated].join();if(key===laid)return;laid=key; // 画質変更だけなら押下状態を保つ
-  document.documentElement.style.setProperty('--base',Math.min(112,side-4)+'px');
-  document.documentElement.style.setProperty('--side',side+'px');zoneRX=(rotated?innerHeight:innerWidth)-side;
-  const cx=side/2,cy=h*.62,btn=Math.max(66,Math.min(88,h*.22,side-6));document.documentElement.style.setProperty('--btn',btn+'px');
-  stick.rx=cx;stick.ry=cy;
-  // 余白が広ければ斜め、狭ければ縦に2つ並べる
-  const dg=btn*1.12*Math.SQRT1_2/2*1.02,wide=side>btn*1.86,pos=wide?[[cx-dg,cy+dg],[cx+dg,cy-dg]]:[[cx,cy+btn*.56],[cx,cy-btn*.56]];
-  acts.forEach((A,n)=>{[A.x,A.y]=pos[n];A.r=btn/2;A.el.style.left=A.x+'px';A.el.style.top=A.y+'px';});
-  releaseTouch();
+/* 動かせる操作部品。既定位置は画面サイズから計算し、鍵を外して動かした物だけ padPos で上書き */
+const ctl={};let appW=0,appH=0,laid='',editing=false;
+const place=(n,x,y)=>{const C=ctl[n],h=C.el.offsetWidth/2||C.r,v=C.el.offsetHeight/2||C.r;C.x=Math.max(h,Math.min(appW-h,x));C.y=Math.max(v,Math.min(appH-v,y));C.el.style.left=C.x+'px';C.el.style.top=C.y+'px';if(n==='stick'){stick.rx=C.x;stick.ry=C.y;}};
+function layoutTouch(side,h,force){
+  const w=rotated?innerHeight:innerWidth,key=[side,w,h,rotated].join();if(key===laid&&!force)return;laid=key; // 画質変更だけなら押下状態を保つ
+  appW=w;appH=h;const st=document.documentElement.style,cx=side/2,rx=w-side/2,cy=h*.62,btn=Math.max(64,Math.min(88,h*.22,side-6)),base=Math.min(112,side-4),ball=Math.max(46,Math.min(66,h*.17));
+  st.setProperty('--side',side+'px');st.setProperty('--btn',btn+'px');st.setProperty('--base',base+'px');st.setProperty('--ball',ball+'px');
+  const dg=btn*.404,wide=side>btn*1.86; // 余白が広ければ斜め、狭ければ縦に2つ並べる
+  const def={stick:[cx,cy],lock:[cx,cy-base/2-26],back:[cx,28],menu:[rx,28],ball:[rx,54+ball/2],dash:wide?[rx-dg,cy+dg]:[rx,cy+btn*.56],jump:wide?[rx+dg,cy-dg]:[rx,cy-btn*.56]};
+  for(const n in def){const q=padPos[n];place(n,...(Array.isArray(q)?[q[0]*w,q[1]*h]:def[n]));}
+  ctl.dash.r=ctl.jump.r=btn/2;releaseTouch();
 }
 function drawStick(){
   const on=stick.id!==null,hx=on?stick.hx:stick.rx,hy=on?stick.hy:stick.ry,B=$('base'),K=$('knob');
@@ -4183,30 +4227,56 @@ function moveStick(){
   setKey(37,X&&dx<0);setKey(39,X&&dx>0);setKey(38,Y&&dy<0);setKey(40,Y&&dy>0);drawStick();
 }
 function endStick(){stick.id=null;for(const n of[37,38,39,40])setKey(n,false);drawStick();}
-function checkActs(){for(const A of acts){let on=false;for(const[x,y]of thumbs.values())if(Math.hypot(x-A.x,y-A.y)<A.r*PADC.hit)on=true;setKey(A.k,on);A.el.classList.toggle('on',on);}}
+function checkActs(){for(const A of[ctl.dash,ctl.jump]){let on=false;for(const[x,y]of thumbs.values())if(Math.hypot(x-A.x,y-A.y)<A.r*PADC.hit)on=true;setKey(A.k,on);A.el.classList.toggle('on',on);}}
 function releaseTouch(){thumbs.clear();checkActs();endStick();}
 let tuKey='';
 function touchState(){ // ボタン表示の更新
   if(!isTouch())return;const key=[m[26],inPlay].join();if(key===tuKey)return;tuKey=key;
-  for(const A of acts)A.el.textContent=(A.k===16)===(m[26]===0)?'ジャンプ':'ダッシュ';
-  $('tpause').style.display=inPlay?'':'none';$('tback').style.display=inPlay?'none':'';$('tfull').style.display=!inPlay&&document.fullscreenEnabled?'':'none';
+  for(const A of[ctl.dash,ctl.jump])A.el.textContent=(A.k===16)===(m[26]===0)?'ジャンプ':'ダッシュ';
+  const M=$('tmenu');M.textContent=inPlay?'一時停止':'全画面';const show=(q,v)=>{q.style.visibility=v||editing?'':'hidden';};show(M,inPlay||document.fullscreenEnabled);show($('tback'),!inPlay);
+}
+/* 視点の球 */
+function drawBall(){const C=$('ball'),x=C.getContext('2d'),N=C.width,r=N/2-4,o1=N/2;x.clearRect(0,0,N,N);
+  const G=x.createRadialGradient(o1-r*.35,o1-r*.4,r*.05,o1,o1,r);G.addColorStop(0,'#e8fbff');G.addColorStop(.35,'#58b8f0');G.addColorStop(1,'#123a78');x.fillStyle=G;x.beginPath();x.arc(o1,o1,r,0,7);x.fill();
+  const y0=-vYaw*2,p0=vPitch*2,pt=(la,lo)=>{const a=Math.cos(la)*Math.sin(lo+y0),bb=Math.sin(la),c0=Math.cos(la)*Math.cos(lo+y0);return[a,bb*Math.cos(p0)-c0*Math.sin(p0),bb*Math.sin(p0)+c0*Math.cos(p0)];};
+  const line=f=>{x.beginPath();let on=false;for(let q=0;q<=48;q++){const[a,bb,z1]=f(q/48);if(z1<0){on=false;continue;}x[on?'lineTo':'moveTo'](o1+a*r,o1-bb*r);on=true;}x.stroke();};
+  x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2;for(let n=0;n<8;n++)line(q=>pt((q-.5)*Math.PI,n*Math.PI/4));for(const la of[-.8,-.4,0,.4,.8])line(q=>pt(la,q*Math.PI*2));
+  const[a,bb]=pt(0,0);x.fillStyle='#ffe040';x.beginPath();x.arc(o1+a*r,o1-bb*r,6,0,7);x.fill();}
+/* ドラッグで視点を回す。つかんだステージを回す向き */
+function viewDrag(el,ok,scale,xy){let id=null,px0=0,py0=0,moved=0,lastTap=0;
+  el.addEventListener('pointerdown',ev=>{if(id!==null||!ok(ev))return;id=ev.pointerId;[px0,py0]=xy(ev);moved=0;});
+  el.addEventListener('pointermove',ev=>{if(ev.pointerId!==id)return;const[x,y]=xy(ev);moved+=Math.hypot(x-px0,y-py0);if(moved>5){try{el.setPointerCapture(id);}catch{}setView(vYaw-(x-px0)*scale(),vPitch+(y-py0)*scale());drawBall();}px0=x;py0=y;});
+  const up=ev=>{if(ev.pointerId!==id)return;id=null;if(moved>5){savePrefs();el.dragged=performance.now();}else if(ev.type==='pointerup'){const n=performance.now();if(n-lastTap<350){setView(...VIEW0);drawBall();savePrefs();}lastTap=n;}};
+  for(const q of['pointerup','pointercancel'])el.addEventListener(q,up);}
+const LOCKSVG=o1=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="${o1?'M7.5 11V7a4.5 4.5 0 0 1 8.6-1.8':'M7.5 11V7.5a4.5 4.5 0 0 1 9 0V11'}"/><rect x="5" y="11" width="14" height="9.5" rx="2" fill="currentColor" stroke="none"/></svg>`;
+function setEdit(v){editing=v;releaseTouch();document.body.classList.toggle('edit',v);$('lock').innerHTML=LOCKSVG(v);$('lock').setAttribute('aria-label',v?'配置を固定':'配置を変更');tuKey='';if(!v)savePrefs();}
+/* 鍵が開いている間: 部品をドラッグして移動 */
+function editDrag(){let cur=null;const T=$('touch');
+  T.addEventListener('pointerdown',ev=>{const h=ev.target.closest('[data-c]');if(!h||cur)return;const C=ctl[h.dataset.c],[x,y]=appXY(ev);if(!editing&&h.dataset.c!=='lock')return;cur={id:ev.pointerId,n:h.dataset.c,dx:C.x-x,dy:C.y-y,x,y,mv:false,el:h};try{h.setPointerCapture(ev.pointerId);}catch{}ev.preventDefault();ev.stopPropagation();},true);
+  T.addEventListener('pointermove',ev=>{if(!cur||ev.pointerId!==cur.id)return;const[x,y]=appXY(ev);if(Math.hypot(x-cur.x,y-cur.y)>7)cur.mv=true;if(editing&&cur.mv){place(cur.n,x+cur.dx,y+cur.dy);padPos[cur.n]=[ctl[cur.n].x/appW,ctl[cur.n].y/appH];if(cur.n==='stick')drawStick();}ev.stopPropagation();},true);
+  for(const q of['pointerup','pointercancel'])T.addEventListener(q,ev=>{if(!cur||ev.pointerId!==cur.id)return;const C=cur;cur=null;ev.stopPropagation();if(C.n==='lock'&&!C.mv&&q==='pointerup')setEdit(!editing);},true);
+  T.addEventListener('click',ev=>{if(editing&&ev.target.closest('[data-c]')){ev.stopPropagation();ev.preventDefault();}},true);
 }
 function touchUI(){
-  document.querySelectorAll('.act').forEach(el=>acts.push({el,k:+el.dataset.k,x:0,y:0,r:39}));
-  const zl=$('zl'),zr=$('zr'),cap=(el,ev)=>{ev.preventDefault();try{el.setPointerCapture(ev.pointerId);}catch{}};
-  zl.addEventListener('pointerdown',ev=>{if(ev.target.closest('.mini')||stick.id!==null)return;cap(zl,ev);stick.id=ev.pointerId;[stick.x,stick.y]=appXY(ev);stick.hx=stick.x;stick.hy=stick.y;moveStick();});
-  zl.addEventListener('pointermove',ev=>{if(ev.pointerId!==stick.id)return;[stick.x,stick.y]=appXY(ev);moveStick();});
-  const put=ev=>{const[x,y]=appXY(ev);thumbs.set(ev.pointerId,[x-zoneRX,y]);checkActs();};
-  zr.addEventListener('pointerdown',ev=>{if(ev.target.closest('.mini'))return;cap(zr,ev);put(ev);});
-  zr.addEventListener('pointermove',ev=>{if(thumbs.has(ev.pointerId))put(ev);});
-  for(const q of['pointerup','pointercancel','lostpointercapture']){zl.addEventListener(q,ev=>{if(ev.pointerId===stick.id)endStick();});zr.addEventListener(q,ev=>{if(thumbs.delete(ev.pointerId))checkActs();});}
-  for(const q of[zl,zr])for(const w of['touchstart','touchmove'])q.addEventListener(w,ev=>{if(!ev.target.closest('.mini'))ev.preventDefault();},{passive:false});
+  document.querySelectorAll('[data-c]').forEach(el=>{const n=el.dataset.c;if(!ctl[n])ctl[n]={el,k:+el.dataset.k||0,x:0,y:0,r:39};});
+  $('lock').innerHTML=LOCKSVG(false);drawBall();editDrag();
+  const T=$('touch'),cap=ev=>{ev.preventDefault();try{ev.target.setPointerCapture(ev.pointerId);}catch{}};
+  const put=ev=>{thumbs.set(ev.pointerId,appXY(ev));checkActs();};
+  T.addEventListener('pointerdown',ev=>{if(editing)return;const q=ev.target;
+    if(q.id==='zl'||q.closest('#base')||q.id==='knob'){if(stick.id!==null)return;cap(ev);stick.id=ev.pointerId;[stick.x,stick.y]=appXY(ev);stick.hx=stick.x;stick.hy=stick.y;moveStick();}
+    else if(q.id==='zr'||q.closest('.act')){cap(ev);put(ev);}});
+  T.addEventListener('pointermove',ev=>{if(ev.pointerId===stick.id){[stick.x,stick.y]=appXY(ev);moveStick();}else if(thumbs.has(ev.pointerId))put(ev);});
+  for(const q of['pointerup','pointercancel','lostpointercapture'])T.addEventListener(q,ev=>{if(ev.pointerId===stick.id)endStick();if(thumbs.delete(ev.pointerId))checkActs();});
+  for(const w of['touchstart','touchmove'])T.addEventListener(w,ev=>{if(!ev.target.closest('button'))ev.preventDefault();},{passive:false});
+  viewDrag($('ball'),()=>!editing,()=>.0085,appXY);
+  viewDrag(frame,ev=>ev.pointerType==='mouse'&&(mode==='play'||mode==='start'),()=>1.5/frame.clientWidth,ev=>[ev.clientX,ev.clientY]);
+  $('preset').onclick=()=>{padPos={};laid='';resize();savePrefs();};
   addEventListener('contextmenu',ev=>{if(isTouch())ev.preventDefault();});
   addEventListener('blur',releaseTouch);document.addEventListener('visibilitychange',releaseTouch);
-  $('tback').onclick=()=>latch.add(8);$('tpause').onclick=()=>latch.add(32);$('tfull').onclick=toggleFull;
+  $('tback').onclick=()=>latch.add(8);$('tmenu').onclick=()=>inPlay?latch.add(32):toggleFull();
   addEventListener('pointerdown',ev=>{if(ev.pointerType==='touch'&&!isTouch()){document.body.classList.add('touch');resize();}},true);
   if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
-  frame.addEventListener('click',()=>{window.focus();tapped=true;});$('full').onclick=ev=>{ev.stopPropagation();toggleFull();ev.target.blur();};
+  frame.addEventListener('click',()=>{window.focus();if(performance.now()-(frame.dragged||-1e9)>60)tapped=true;});$('full').onclick=ev=>{ev.stopPropagation();toggleFull();ev.target.blur();};
 }
 async function boot(){
   await loadBean();hero=new Meruko();star2=new Meruko();PS.add(hero.g);US.add(star2.g);star2.g.visible=false;
