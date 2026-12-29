@@ -2883,6 +2883,7 @@ function stg_calc(){
         u[9]=m[2];
         u[7]=1;
         loadBlocks(18);
+        for(const q of p)if(q[0]===1&&(q[2]===1||q[2]===12))q[0]=2; // 3D版で変更: 追加されるウサギの、一番上と一番下の列は青
         m[15]=1;
         m[1]=u[8];
         m[2]=u[9];
@@ -5413,8 +5414,15 @@ async function playFlow(){
     if(m[20]>stageMax()){m[21]=1;await demo(1);}
   }
 }
-async function Cont(){let sel=0;const draw=()=>{cls();mes(0,106,24,'#ffff00','CONTINUE?',{css:'width:320px;text-align:center;'});mes(0,144,12,'#fff',sel?'◇YES　◆NO':'◆YES　◇NO',{sh:0,css:'width:320px;text-align:center;'});};draw();
-  for(;;){await wait(1);al_gkey();if(k[37][1]){sel=0;sfx(11);draw();}if(k[39][1]){sel=1;sfx(11);draw();}if(okKey()){SOUND.stop(22);sfx(1);if(sel)return false;m[0]=0;m[5]=3;return true;}}}
+async function Cont(){
+  let sel=0,hit=false;cls();mes(0,106,24,'#ffff00','CONTINUE?',{css:'width:320px;text-align:center;'});
+  // 文字のまわりも押せるように、余白込みの大きさにする
+  const B=['YES','NO'].map((w,n)=>{const D=mes(n?166:84,138,12,'#fff','',{sh:0,css:'width:70px;padding:7px 0;text-align:center;'});D.classList.add('hit');D.dataset.w=w;
+    D.onpointermove=ev=>{if(ev.pointerType==='mouse'&&(ev.movementX||ev.movementY))pick(n);};
+    D.onclick=ev=>{ev.stopPropagation();window.focus();sel=n;draw();hit=true;};return D;});
+  const draw=()=>B.forEach((D,n)=>{D.textContent=(n===sel?'◆':'◇')+D.dataset.w;D.style.color=n===sel?'#fff':'#c8c8ff';}),pick=n=>{if(n===sel||hit)return;sel=n;sfx(11);draw();};draw();
+  for(;;){await wait(1);al_gkey();if(!hit){if(k[37][1])pick(0);if(k[39][1])pick(1);}
+    if(hit||okKey()){SOUND.stop(22);sfx(1);if(sel)return false;m[0]=0;m[5]=3;return true;}}}
 const ROLL='企画　hasega-design　　プログラム　hasega-design　　キャラクターデザイン　hasega-design　　マップデザイン　hasega-design　　グラフィック　hasega-design　　音楽　hasega-design & T/Okada　　効果音　hasega-design　　**********-----------------------------------　　スペシャルサンクス　OnionSoft , Unitama　　制作・プロデュース　(C) hasega-design 2006-2026　　***最後までプレイ頂き有難う御座います。***';
 async function ending(){
   await wipeOut();await wait(20);if(!uiG.end.men)buildEnd(uiG.end);sfx(40,true);mode='ui';showUI('end');cls();const G=uiG.end;let q=0,done=false;G.men.forEach(A=>A.mk=0);if(window.__manual)window.__endq=v=>q=v;
