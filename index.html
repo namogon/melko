@@ -3484,7 +3484,9 @@ function loadStage(n){
   d=M.l;l_set();
   if(n===31){l[43][0]=2;l[43][1]=800;l[43][2]=2360;l[44][0]=2;l[44][1]=2240;l[44][2]=2360;}
   for(const [a,z1,pi,po,pc] of M.lp)for(let q=a;q<=z1;q++){i=pi;o=po;c=pc;l_cl(q);}
-  if(n===14){l[0][4]=1920;l[14]=[...l[0]];l[14][1]+=160;l[14][3]+=160;l[14][4]+=160;} // 左右に動く足台を2個分の幅に (3D版で変更)
+  // 左右に動く床を2ブロック分の幅に (3D版で変更)。動く範囲の両端はそのまま。 WIDE={面:[元の床の番号, 足す床の番号(空き)]}
+  const WIDE={14:[0,14],31:[24,45]}[n];
+  if(WIDE){const[w0,w1]=WIDE;l[w0][4]-=160;l[w1]=[...l[w0]];l[w1][1]+=160;l[w1][3]+=160;l[w1][4]+=160;}
   for(const row of e)row.fill(0);
   d=M.e;u[2]=0;e_set();
   for(const [a,z1,pi,po,pc,u0,u1] of M.ep)for(let q=a;q<=z1&&q+u[2]<100;q++){i=pi;o=po;c=pc;u[0]=u0;u[1]=u1;e_cl(q);}
