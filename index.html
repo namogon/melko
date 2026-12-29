@@ -1932,6 +1932,7 @@ function step(){
       }
     }
   }
+  spikeStop(); // 追加: 横向きのトゲの手前で止まる
   m[1]=m[1]+m[3];
   m[2]=m[2]+m[4];
   if(m[1]<80){m[1]=80;}
@@ -3515,6 +3516,24 @@ function airJump(){
   m[4]=m[3]>30||m[3]<-30?-49:-30;            // 強さは地上のジャンプと同じ (ダッシュ中は大きく)
 }
 
+/* ===== 横向きのトゲの手前で止まる (3D版で追加) =====
+ 歩いていて移動キーを離したあとの滑りで、横向きのトゲ(種類3,4,7,8)に入りそうな時は、ダメージを受けないギリギリの位置で止める。
+ キーを押したまま・ダッシュの勢いが残っている時は、元のまま刺さる。空中でも同じ。 false にすると元の動き */
+const SPIKESTOP=true;let dashing=false,lastV=0;
+const scare={fx:0,NEAR:20}; // ギリギリで止まった時の「驚き」の合図。NEAR: 境目からこの距離(10=1ドット)以内で滑り終わった時も驚く
+const sideSpike=(q,y)=>(q[0]===3||q[0]===4||q[0]===7||q[0]===8)&&y>q[2]-40&&y<q[2]+200; // 当たり判定(chr_cal)と同じ高さの範囲
+function spikeStop(){
+  const L=k[37][0],R=k[39][0],v0=lastV;lastV=m[3];
+  if(SPIKESTOP&&v0!==0&&m[3]===0&&!L&&!R&&!dashing&&m[13]===0)
+    for(const q of e)if(sideSpike(q,m[2])){const g=v0>0?q[1]-m[1]:m[1]-q[1]-100;if(g>=0&&g<=scare.NEAR)scare.fx=1;}
+  if((L||R)&&k[m[26]?16:90][0])dashing=true;else if(L||R||m[3]===0)dashing=false; // ダッシュの勢いは、止まるか歩き直すまで続く
+  if(!SPIKESTOP||dashing||m[3]===0||(m[3]>0?R:L))return;
+  const y=m[2]+m[4];
+  for(const q of e){if(!sideSpike(q,y))continue; // 刺さる横の範囲: x < m[1] < x+100
+    if(m[3]>0&&m[1]<=q[1]&&m[1]+m[3]>q[1]){m[3]=q[1]-m[1];scare.fx=1;}
+    if(m[3]<0&&m[1]>=q[1]+100&&m[1]+m[3]<q[1]+100){m[3]=q[1]+100-m[1];scare.fx=1;}}
+}
+
 /* ===== 足場の端のおまけ (3D版で追加) =====
  元は体の中心がブロックの端を越えた瞬間に落ちる。LEDGE の分だけ外へ出てもまだ立っていられる (10=1ドット)。
  上から乗っている時だけ効き、壁の横を落ちている時や、足元より下に抜けた後には引っかからない */
@@ -4311,7 +4330,7 @@ const GEO={
   hg:merge([[extr(heartShape,.16,.07),'#28d428'],[SPH,'#c8ffc8',-.2,.17,.14,.06,.08,.03]]),hr:merge([[extr(heartShape,.16,.07),'#e82424'],[SPH,'#ffd0d0',-.2,.17,.14,.06,.08,.03]]),
   sp:merge(spike('#e6ecf6','#b4bece')),spr:merge([...spike('#e82020','#b01414'),[SPK,'#ffffff',0,.135,.12,.142,.24,.095],[SPK,'#e4e8f0',0,.135,-.24,.142,.24,.095]]),
   star0:merge(starParts(false)),star1:merge(starParts(true)),jizo:merge(jizoParts),nasu:merge(nasuParts),mushi:merge(mushiParts),cat:merge(catParts),catL:mirror(merge(catParts)),tori:merge(toriParts),saba:merge(sabaParts),
-  mug:merge(mugParts),mug0:merge(mugEmpty),bit:new THREE.OctahedronGeometry(1,0),flame:LOW,
+  mug:merge(mugParts),mug0:merge(mugEmpty),sweat:merge([[new THREE.LatheGeometry([[.001,-.5],[.17,-.47],[.3,-.36],[.35,-.2],[.31,-.02],[.19,.2],[.08,.38],[.001,.52]].map(q=>new THREE.Vector2(...q)),18),'#7ccfff'],[SPH,'#ffffff',-.12,-.14,.27,.07,.11,.06]]),bit:new THREE.OctahedronGeometry(1,0),flame:LOW,
 };
 /* 映り込み用の環境: 暗い部屋に大きな照明を並べたもの。initShine() で1回だけ作る */
 const GLOSS=.55; // ブロックの艶の強さ (0=なし)
@@ -4338,7 +4357,7 @@ const OUTSIDE=.58;
 /* 重なり順: 位置は動かさず、奥行きの比較だけ「手前」扱いにする(元の後描き=常に手前 と同じ)。
    実際に手前へ動かすと、遠近で位置がずれて見えてしまうため。 ブロック < トゲ < 足台(重なったトゲは中に埋もれる) < うさぎ < 敵 < める子 */
 const FRONT={spike:.15,bar:.29,item:1.2,enemy:1.5,hero:2};
-const frontOf=kind=>isSpike(kind)?FRONT.spike:/^bar/.test(kind)?FRONT.bar:/^(rab|h.$)/.test(kind)?FRONT.item:FRONT.enemy;
+const frontOf=kind=>kind==='sweat'?FRONT.hero+.3:isSpike(kind)?FRONT.spike:/^bar/.test(kind)?FRONT.bar:/^(rab|h.$)/.test(kind)?FRONT.item:FRONT.enemy;
 function frontVS(vs,f){
   return vs.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 fq=projectionMatrix*(mvPosition+vec4(0.,0.,'+f.toFixed(2)+',0.));gl_Position.z=fq.z/fq.w*gl_Position.w;}')
     .replace('#include <shadowmap_vertex>','#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\nworldPosition.z+='+Math.min(.8,f).toFixed(2)+';\n#endif\n#include <shadowmap_vertex>');} // ブロックの中にいても影で黒くならないように
@@ -4425,7 +4444,7 @@ class Meruko{
   setEars(v){this.ears.forEach(q=>q.visible=v);this.tail.visible=v;}
   mug(v){if(v&&!this.mugs){this.mugs=this.arms.slice(0,v===1?1:2).map(a=>{const M=new THREE.Group(),q=glassMug();q.position.y=-MUGH*.5;M.add(q);M.position.set(0,-.62,.1);M.scale.setScalar(1.25);a.add(M);return M;});}
     if(this.mugs)this.mugs.forEach(q=>q.visible=!!v);}
-  /* pose: stand walk run up down hit cheer kiss */
+  /* pose: stand walk run up down hit cheer scare */
   update(dt,{pose='stand',right=true,red=false,ears=false,speed=0,shut=false,gap=false}){
     const S=this.s,T={yaw:right?.62:-.62,lean:0,pitch:0,al:-.62,ar:.62,ax:0,ll:0,lr:0,lz:.0,sy:1,y:0,ear:0,mid:gap?1:0},D=right?1:-1;
     this.phase+=dt*(pose==='run'?17:pose==='walk'?12:pose==='stand'?3:6);const f=Math.sin(this.phase);
@@ -4437,7 +4456,8 @@ class Meruko{
     if(pose==='hit'){T.lean=-D*1.75;T.y=.55;T.ll=-.7;T.lr=-.4;T.al=-1.9;T.ar=1.9;T.sy=.86;T.ear=.7;if(gap){T.al=-2.75;T.ar=2.75;T.ax=.25;}}
     if(pose==='cheer'){T.al=-2.3+f*.4;T.ar=2.3-f*.4;T.y=Math.abs(f)*.2;T.yaw=D*.25;T.ear=f*.3;}
     if(pose==='title'){T.al=-1.55+f*.12;T.ar=1.25;T.yaw=-.35;T.lean=.06;T.ear=f*.05;}
-    const w=1-Math.exp(-dt*(pose==='walk'||pose==='run'?22:15));for(const q in T)S[q]+=(T[q]-S[q])*w;
+    if(pose==='scare'){const q=Math.sin(this.phase*7);T.yaw=D*.55;T.lean=D*.3;T.al=-2.45+q*.2;T.ar=2.45-q*.2;T.ax=-.25;T.ll=-.22;T.lr=.2;T.sy=1.07;T.ear=-.3;this.blink=Math.max(this.blink,.5);} // ギリギリで止まって、のけぞる
+    const w=pose==='scare'?1-Math.exp(-dt*28):1-Math.exp(-dt*(pose==='walk'||pose==='run'?22:15));for(const q in T)S[q]+=(T[q]-S[q])*w;
     const B=this.body;B.rotation.set(S.pitch,S.yaw,S.lean);{const h=this.hc*S.sy;B.position.set(Math.sin(S.lean)*h*S.mid,S.y+(1-S.y-Math.cos(S.lean)*h)*S.mid,0);} // すき間では体の中心を、マスの中心・判定の中心に合わせる
     B.scale.set(2-S.sy,S.sy,2-S.sy);
     this.arms[0].rotation.set(S.ax,0,S.al);this.arms[1].rotation.set(-S.ax,0,S.ar);
@@ -4962,6 +4982,19 @@ function dashWind(dt,X,foot,gap,on){ // on: ダッシュで動いている間だ
   for(const n in WS.G.attributes)WS.G.attributes[n].needsUpdate=true;WS.G.setDrawRange(0,i);
 }
 let sinkY=0;
+/* 横向きのトゲの手前でギリギリ止まった時 : のけぞって驚き、汗が飛ぶ。動き出す・ジャンプする・刺さると終わる */
+const SCARE={sec:.95,drops:7,size:.2}; // sec:驚いている秒数 drops:飛ぶ汗の数 size:汗の大きさ
+const sweat=[];
+function sweatDrops(P,dt,still){
+  if(still||m[13]!==0||m[3]!==0&&hero.scare<SCARE.sec-.12||m[11]>1)hero.scare=0;
+  if(scare.fx){scare.fx=0;if(!still&&m[13]===0&&!(hero.scare>0)){hero.scare=SCARE.sec;const D=m[9]?1:-1;
+    for(let q=0;q<SCARE.drops;q++){const u=q/(SCARE.drops-1),a=Math.PI*(.12+.76*u)+(Math.random()-.5)*.15;sweat.push({a:-.03-(q%3)*.07,x:Math.cos(a)*.52-D*.12,y:.62+Math.sin(a)*.5,vx:Math.cos(a)*1.5-D*.35,vy:1.1+Math.sin(a)*1.5,s:.75+Math.random()*.5});}}}
+  hero.scare=Math.max(0,(hero.scare||0)-dt);
+  const X=lerpP(prv.m1,m[1])/160,Y=-lerpP(prv.m2,m[2])/160;
+  for(let q=sweat.length-1;q>=0;q--){const a=sweat[q];a.a+=dt;if(still||a.a>.62){sweat.splice(q,1);continue;}if(a.a<0)continue;a.vy-=8.5*dt;a.x+=a.vx*dt;a.y+=a.vy*dt;
+    const s0=SCARE.size*a.s*Math.min(1,a.a*12)*Math.min(1,(.62-a.a)*7);P.put('sweat',X+a.x,Y+a.y,.35,0,0,Math.atan2(-a.vx,a.vy)*(a.vy>0?1:-1)*.6,s0);}
+  if(hero.scare>0){const D=m[9]?1:-1,e0=SCARE.sec-hero.scare,s0=Math.min(1,e0*9)*Math.min(1,hero.scare*7),dn=Math.max(0,e0-.2)*.28;P.put('sweat',X-D*.66,Y+.92-dn,.5,0,0,D*-.12,.3*s0);} // こめかみの大きな汗
+}
 function drawPlay(dt,still){
   const P=PP,tm=now;P.begin();
   if(curBG!==makeBG(m[30]||1)){if(curBG)bgPivot.remove(curBG);curBG=makeBG(m[30]||1);curBG.position.set(-CX,-CY,0);bgPivot.add(curBG);(curBG.wall?PS:BGS).add(bgPivot);
@@ -5003,15 +5036,16 @@ FS.bars.push([x,y]);{const kd='bar'+BARIX[T],Y=-y+.004;P.put(kd,x+.5,Y,0);
       else if(n>-20){for(let w2=0;w2<14;w2++){const a=w2*2.4+tm*5,rr=.5*(-n/20)+.12;P.put('bit',x+Math.cos(a)*rr*(.5+w2%3*.3),y+Math.sin(a)*rr*(.5+w2%3*.3),zz+.2,0,tm*6,0,.05,.05,.05,['#ffb41e','#ff5020','#fff0c0'][w2%3]);}}}
   }
   for(let q=parts3.length-1;q>=0;q--){const a=parts3[q];a.life-=dt;if(a.life<=0){parts3.splice(q,1);continue;}a.vy-=9*dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.z+=a.vz*dt;const s0=.13*Math.min(1,a.life*2.5);P.put('bit',a.x,a.y,a.z,a.life*9,a.life*7,0,s0,s0,s0,a.cl);}
+  sweatDrops(P,playing&&playing.pause?0:dt,still);
   P.end();
   /* める子 : 表情・ポーズの条件は元の描画部と同じ順で判定 */
-  let ps='walk';if(m[3]===0)ps='stand';if(m[3]<-2||m[3]>2)ps='walk';if(m[3]<-23||m[3]>23)ps='run';if(m[14]===1)ps='hit';if(m[4]<0)ps='up';if(m[4]>10)ps='down';const gap=!still&&inGap();if(gap)ps='hit';
+  let ps='walk';if(m[3]===0)ps='stand';if(m[3]<-2||m[3]>2)ps='walk';if(m[3]<-23||m[3]>23)ps='run';if(m[14]===1)ps='hit';if(m[4]<0)ps='up';if(m[4]>10)ps='down';const gap=!still&&inGap();if(gap)ps='hit';if(hero.scare>0&&!gap&&(m[4]===0||m[4]===10))ps='scare';
   const X=lerpP(prv.m1,m[1]),Y=lerpP(prv.m2,m[2]);
   // 画面の下に落ちた時: 判定の位置は画面のすぐ下で止まるが、見た目は完全に消えるまで落とし続ける
   if(m[2]<2600||still)sinkY=0;else if(!playing||!playing.pause)sinkY=Math.min(8,sinkY+dt*78/160/(wt/1000));
-  if(air.shake){air.shake=0;if(gap)hero.shake=.24;}hero.shake=gap?Math.max(0,(hero.shake||0)-dt):0;const sh=Math.min(1,hero.shake*8)*.045; // すき間でジャンプ: ブルッ
+  if(air.shake){air.shake=0;if(gap)hero.shake=.24;}hero.shake=gap?Math.max(0,(hero.shake||0)-dt):0;const sc=ps==='scare'?SCARE.sec-hero.scare:9,sh=Math.min(1,hero.shake*8)*.045+(sc<.55?.022:0),hopY=sc<.2?Math.sin(sc/.2*Math.PI)*.16:0; // すき間でジャンプ: ブルッ
   const Yg=gap?((m[2]-60)/160|0)*160+140:Y;
-  hero.g.position.set(X/160+Math.sin(tm*75)*sh,-(Yg+100)/160-sinkY+Math.sin(tm*61)*sh*.4,0);if(gap)hero.flip=0;hero.g.visible=sinkY<8;hero.update(dt,{pose:still?'stand':ps,right:m[9]===1,red:m[13]!==0,ears:m[33]===240,gap:!still&&ps==='hit'});
+  hero.g.position.set(X/160+Math.sin(tm*75)*sh,-(Yg+100)/160-sinkY+Math.sin(tm*61)*sh*.4+hopY,0);if(gap)hero.flip=0;hero.g.visible=sinkY<8;hero.update(dt,{pose:still?'stand':ps,right:m[9]===1,red:m[13]!==0,ears:m[33]===240,gap:!still&&ps==='hit'});
   if(hero.flip>0){hero.flip-=dt;const a=(m[9]?-1:1)*Math.PI*2*(1-Math.max(0,hero.flip)/.36),B=hero.body;B.rotation.z+=a;B.position.x+=.95*Math.sin(a);B.position.y+=.95*(1-Math.cos(a));}// 2段ジャンプの宙返り
   if(sinkY===0)footShadow(X/160,(Yg+100)/160-(gap?.5:0),gap?.55:.46,SHADOW.hero,SHADOW.far);
   {const A=FS.G.attributes;for(const n in A)A[n].needsUpdate=true;FS.G.setDrawRange(0,FS.n*6);}
