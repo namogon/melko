@@ -4246,10 +4246,11 @@ function rabbitParts(main,inner,shade){return[
   [SPH,inner,-.15,.2,.05,.045,.2,.04,0,0,.2],[SPH,inner,.15,.2,.05,.045,.2,.04,0,0,-.2],
   [SPH,shade,0,-.27,.17,.13,.09,.1],[SPH,'#20242c',-.12,-.13,.225,.036,.05,.03],[SPH,'#20242c',.12,-.13,.225,.036,.05,.03],
   [SPH,'#ff7a9a',0,-.215,.265,.03,.022,.02]];}
+/* 体つきのうさぎ: 顔は助けるうさぎと同じ形。体は小さめで、おしりに丸いしっぽ */
 function rabbitBody(main,inner,shade){return[
-  ...rabbitParts(main,inner,shade).map(a=>{a=[...a];a[3]+=.35;return a;}),[SPH,'#500000',0,.03,.24,.08,.08,.05],
-  [SPH,main,0,-.32,0,.25,.27,.22],[SPH,shade,0,-.33,.12,.15,.18,.13],[SPH,main,-.13,-.55,.05,.1,.08,.15],[SPH,main,.13,-.55,.05,.1,.08,.15],
-  [SPH,main,-.25,-.25,.06,.07,.13,.07,0,0,-.5],[SPH,main,.25,-.25,.06,.07,.13,.07,0,0,.5],[SPH,'#fff',0,-.42,-.22,.1]];}
+  ...rabbitParts(main,inner,shade).map(a=>{a=[...a];a[3]+=.26;return a;}),
+  [SPH,main,0,-.33,-.01,.2,.22,.18],[SPH,main,-.095,-.5,.05,.085,.06,.125],[SPH,main,.095,-.5,.05,.085,.06,.125],
+  [SPH,main,-.18,-.27,.07,.05,.095,.055,0,0,-.55],[SPH,main,.18,-.27,.07,.05,.095,.055,0,0,.55],[SPH,'#fff',0,-.39,-.24,.11]];}
 function starParts(open){
   const S=starShape(.5,.27),y='#ffe92e';return[[extr(S,.16,.05),y],
   [SPH,'#e01818',-.14,.07,.12,.07,.085,.05],[SPH,'#e01818',.14,.07,.12,.07,.085,.05],[SPH,'#fff',-.12,.09,.165,.022],[SPH,'#fff',.16,.09,.165,.022],
@@ -4291,7 +4292,12 @@ const toriParts=[[SPH,'#f08a1c',0,-.18,0,.33,.28,.28],[SPH,'#ffa62e',0,.16,0,.29
 const sabaParts=[[SPH,'#2c34d8',.06,.03,0,.42,.29,.2],[SPH,'#a8acff',.08,-.07,0,.38,.2,.185],[CONE,'#2229b4',-.36,.0,0,.33,.3,.1,0,0,-1.57],[CONE,'#1c22a0',0,.32,0,.16,.2,.04,0,0,.5],
   [CONE,'#1c22a0',.02,-.27,0,.1,.16,.04,0,0,2.7],[SPH,'#fff',.26,.08,.13,.085,.085,.05],[SPH,'#fff',.26,.08,-.13,.085,.085,.05],[SPH,'#080820',.28,.08,.17,.04],[SPH,'#080820',.28,.08,-.17,.04],
   [BOX,'#10107a',.38,-.06,0,.16,.025,.2],[CYL,'#6a7088',-.46,.12,0,.085,.14,.085,0,0,1.57],[CYL,'#6a7088',-.46,-.12,0,.085,.14,.085,0,0,1.57]];
-const spike=(a,bb)=>[[PYR,a,0,0,.12,.3,.5,.2],[PYR,bb,0,0,-.24,.3,.5,.2]];
+/* トゲの形: 四角すいのまま、面の向きだけ左右になだらかに変えて、金属の映り込みが流れるようにする */
+const SPK=(()=>{const g=PYR.clone(),a=g.attributes.position,n=g.attributes.normal,v=new V3(),A=new V3(),B=new V3(),D=new V3();
+  for(let q=0;q<a.count;q+=3){A.fromBufferAttribute(a,q);B.fromBufferAttribute(a,q+1);D.fromBufferAttribute(a,q+2);const F=B.clone().sub(A).cross(D.clone().sub(A)).normalize();
+    if(Math.abs(F.y)>.95||!(F.lengthSq()>.5))continue;for(let w=0;w<3;w++){v.fromBufferAttribute(a,q+w);const top=v.y>.4;D.set(v.x,0,v.z);const R=F.clone();if(!top)R.addScaledVector(D.addScaledVector(F,-D.dot(F)).setY(0),.75);R.normalize();n.setXYZ(q+w,R.x,R.y,R.z);D.fromBufferAttribute(a,q+2);}}
+  return g;})();
+const spike=(a,bb)=>[[SPK,a,0,0,.12,.3,.5,.2],[SPK,bb,0,0,-.24,.3,.5,.2]];
 const mugParts=[[CYL,'#ffb81c',0,0,0,.12,.26,.12],[CYL,'#fffbe8',0,.15,0,.125,.07,.125],[SPH,'#fffbe8',.03,.2,.02,.08,.05,.08],[new THREE.TorusGeometry(.09,.022,8,16),'#e8eef4',.15,0,0,1,1.2,1]];
 const mugEmpty=[[CYL,'#c8d4dc',0,0,0,.12,.3,.12],[new THREE.TorusGeometry(.09,.022,8,16),'#e8eef4',.15,0,0,1,1.2,1]];
 const BLOCKC=[['#ffb400','#ea7400','#8a3e00'],['#5fdc94','#46a070','#33744f'],['#cdb9ee','#9c88be','#685690'],['#ff8c8c','#e63434','#a80404']];
@@ -4302,27 +4308,36 @@ const GEO={
   rab1:merge(rabbitParts('#ffffff','#ffc4d4','#e4ecf4')),rab2:merge(rabbitParts('#a4d8ff','#5ea8ee','#cfeaff')),rab3:merge(rabbitParts('#ffb4fa','#ff50e0','#ffdcfd')),
   rabB1:merge(rabbitBody('#ffffff','#ffc4d4','#e4ecf4')),rabB2:merge(rabbitBody('#a4d8ff','#5ea8ee','#cfeaff')),rabB3:merge(rabbitBody('#ffb4fa','#ff50e0','#ffdcfd')),
   hg:merge([[extr(heartShape,.16,.07),'#28d428'],[SPH,'#c8ffc8',-.2,.17,.14,.06,.08,.03]]),hr:merge([[extr(heartShape,.16,.07),'#e82424'],[SPH,'#ffd0d0',-.2,.17,.14,.06,.08,.03]]),
-  sp:merge(spike('#c8d0dc','#98a2b0')),spr:merge([...spike('#b01818','#801010'),[PYR,'#f4f4f8',0,.135,.12,.142,.24,.095],[PYR,'#d8d8e0',0,.135,-.24,.142,.24,.095]]),
+  sp:merge(spike('#e6ecf6','#b4bece')),spr:merge([...spike('#e82020','#b01414'),[SPK,'#ffffff',0,.135,.12,.142,.24,.095],[SPK,'#e4e8f0',0,.135,-.24,.142,.24,.095]]),
   star0:merge(starParts(false)),star1:merge(starParts(true)),jizo:merge(jizoParts),nasu:merge(nasuParts),mushi:merge(mushiParts),cat:merge(catParts),catL:mirror(merge(catParts)),tori:merge(toriParts),saba:merge(sabaParts),
   mug:merge(mugParts),mug0:merge(mugEmpty),bit:new THREE.OctahedronGeometry(1,0),flame:LOW,
 };
 /* 映り込み用の環境: 暗い部屋に大きな照明を並べたもの。initShine() で1回だけ作る */
 const GLOSS=.55; // ブロックの艶の強さ (0=なし)
-let SHINE=null;
+const BARALPHA=.9; // 足台の濃さ (1=透けない .9=10%透明)
+const SPIKE={metalness:.9,roughness:.14,envMapIntensity:1}; // トゲの金属感 (metalness/envMapIntensityを上げるほどギラギラ、roughnessを上げるとつや消し)
+const isBar=k=>/^bar/.test(k),isSpike=k=>/^spr?$/.test(k);
+let SHINE=null,CHROME=null;
 function initShine(renderer){
   const S=new THREE.Scene(),add=(cl,k,x,y,z,w,h,d)=>{const M=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:new C3(cl).multiplyScalar(k)}));M.position.set(x,y,z);M.scale.set(w,h,d);S.add(M);};
   const room=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:'#39415a',side:THREE.BackSide}));room.scale.setScalar(20);S.add(room);
   add('#ffffff',9,-2,8.5,3,9,.3,4);add('#dfeaff',7,-8.5,2,4,.3,7,3);add('#fff0d8',5,8.5,3,3,.3,6,2.4);add('#ffffff',6,2.5,5,8.8,2.6,2.2,.3);add('#b8ccff',2.5,0,-8.8,3,12,.3,3);
-  const G=new THREE.PMREMGenerator(renderer);SHINE=G.fromScene(S,.015).texture;G.dispose();
+  const G=new THREE.PMREMGenerator(renderer);SHINE=G.fromScene(S,.015).texture;
+  // トゲ用: 暗い部屋に縦長の照明を並べ、明暗の縞が映るようにする
+  const S0=new THREE.Scene(),put=(cl,k,x,y,z,w,h)=>{const M=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:new C3(cl).multiplyScalar(k)}));M.position.set(x,y,z);M.scale.set(w,h,w);M.lookAt(0,y,0);S0.add(M);};
+  const rm=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({color:'#6a7488',side:THREE.BackSide}));rm.scale.setScalar(24);S0.add(rm);
+  for(const [a,w,k] of[[-1.25,2.2,3],[-.42,1.5,9],[.3,.7,5],[1.0,2.6,3.2],[2.2,2,2],[-2.3,2,2]])put('#ffffff',k,Math.sin(a)*9,1,Math.cos(a)*9,w,17);
+  for(const a of[-.05,.62])put('#0c1018',1,Math.sin(a)*8.4,0,Math.cos(a)*8.4,1.7,20);
+  CHROME=G.fromScene(S0,.01).texture;G.dispose();
 }
 const FLAT=new Set(['flame','bit']);
 /* 移動できる範囲(20x15)の外側を暗くする濃さ。0=そのまま 1=真っ黒 */
 const OUTSIDE=.58;
 /* 材質に「範囲外なら黒を重ねる」処理を足す。位置で判定するので、どの視点でも境目がずれない */
 /* 重なり順: 位置は動かさず、奥行きの比較だけ「手前」扱いにする(元の後描き=常に手前 と同じ)。
-   実際に手前へ動かすと、遠近で位置がずれて見えてしまうため。 ブロック < 移動ブロック < うさぎ < 敵 < める子 */
-const FRONT={bar:.29,item:1.2,enemy:1.5,hero:2};
-const frontOf=kind=>/^bar/.test(kind)?FRONT.bar:/^(rab|h.$)/.test(kind)?FRONT.item:FRONT.enemy;
+   実際に手前へ動かすと、遠近で位置がずれて見えてしまうため。 ブロック < トゲ < 足台(重なったトゲは中に埋もれる) < うさぎ < 敵 < める子 */
+const FRONT={spike:.15,bar:.29,item:1.2,enemy:1.5,hero:2};
+const frontOf=kind=>isSpike(kind)?FRONT.spike:/^bar/.test(kind)?FRONT.bar:/^(rab|h.$)/.test(kind)?FRONT.item:FRONT.enemy;
 function frontVS(vs,f){
   return vs.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 fq=projectionMatrix*(mvPosition+vec4(0.,0.,'+f.toFixed(2)+',0.));gl_Position.z=fq.z/fq.w*gl_Position.w;}')
     .replace('#include <shadowmap_vertex>','#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\nworldPosition.z+='+Math.min(.8,f).toFixed(2)+';\n#endif\n#include <shadowmap_vertex>');} // ブロックの中にいても影で黒くならないように
@@ -4336,13 +4351,17 @@ function dimOutside(mt,cell,f=0){ // cell=true ならマスの中心で判定(�
 /* インスタンス描画プール: 毎フレーム put() で並べ直す */
 class Pools{
   constructor(scene,dim,front){this.front=front;this.fm={};this.sc=scene;this.dim=dim?q=>dimOutside(q,dim==='cell'):q=>q;this.q={};this.M=new THREE.Matrix4();this.Q=new THREE.Quaternion();this.E=new THREE.Euler();this.P=new V3();this.S=new V3();this.C=new C3();
-    this.std=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}));this.gls=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.2,metalness:.12,envMap:SHINE,envMapIntensity:GLOSS}));this.bar=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.1,envMap:SHINE,envMapIntensity:GLOSS*.6}));}
+    this.std=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55}));this.gls=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.2,metalness:.12,envMap:SHINE,envMapIntensity:GLOSS}));this.bar=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.1,envMap:SHINE,envMapIntensity:GLOSS*.6}));
+    this.step=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.1,envMap:SHINE,envMapIntensity:GLOSS*.6,transparent:BARALPHA<1,opacity:BARALPHA}));
+    this.steel=this.dim(new THREE.MeshStandardMaterial({vertexColors:true,envMap:CHROME,...SPIKE}));}
+  /* 種類ごとの材質 */
+  kindMat(k){return isBar(k)?this.step:isSpike(k)?this.steel:/^h.$/.test(k)?this.bar:this.std;}
   /* 重なり順ごとに材質を分ける */
   mat(kind,base){if(!this.front)return this.dim(base);const f=frontOf(kind),key=base.uuid+f;return this.fm[key]||(this.fm[key]=dimOutside(base.clone(),false,f));}
   get(kind){
     let a=this.q[kind];if(a)return a;
     const flat=FLAT.has(kind),cap=flat?900:/^b\d$/.test(kind)?3200:330;
-    a=new THREE.InstancedMesh(GEO[kind],flat?this.mat(kind,new THREE.MeshBasicMaterial()):/^b\d$/.test(kind)?this.gls:this.front?this.mat(kind,/^(bar\d[lr]?|h.)$/.test(kind)?this.bar:this.std):/^(bar\d[lr]?|h.)$/.test(kind)?this.bar:this.std,cap);
+    a=new THREE.InstancedMesh(GEO[kind],flat?this.mat(kind,new THREE.MeshBasicMaterial()):/^b\d$/.test(kind)?this.gls:this.front?this.mat(kind,this.kindMat(kind)):this.kindMat(kind),cap);if(isBar(kind))a.renderOrder=-1; // 半透明どうしでは足台を先に描く(影や風がその上に乗る)
     a.frustumCulled=false;a.castShadow=!flat;a.receiveShadow=!flat;a.count=0;a.cap=cap;a.flat=flat;
     if(flat)a.setColorAt(0,this.C.set('#fff'));
     this.sc.add(a);return this.q[kind]=a;
@@ -4403,7 +4422,7 @@ class Meruko{
     this.mugs=null;this.setEars(false);
   }
   setEars(v){this.ears.forEach(q=>q.visible=v);this.tail.visible=v;}
-  mug(v){if(v&&!this.mugs){this.mugs=this.arms.slice(0,v===1?1:2).map(a=>{const M=new THREE.Mesh(GEO.mug,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3}));M.position.set(0,-.62,.1);M.scale.setScalar(1.25);a.add(M);return M;});}
+  mug(v){if(v&&!this.mugs){this.mugs=this.arms.slice(0,v===1?1:2).map(a=>{const M=new THREE.Group(),q=glassMug();q.position.y=-MUGH*.5;M.add(q);M.position.set(0,-.62,.1);M.scale.setScalar(1.25);a.add(M);return M;});}
     if(this.mugs)this.mugs.forEach(q=>q.visible=!!v);}
   /* pose: stand walk run up down hit cheer kiss */
   update(dt,{pose='stand',right=true,red=false,ears=false,speed=0,shut=false,gap=false}){
@@ -4527,6 +4546,301 @@ function makeBG(n){
   // 背景だけを暗くする(ブロックやキャラの明るさは変わらない)
   const br=BGBRIGHT[n];if(br){const M=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:new C3().setRGB(...br,THREE.SRGBColorSpace),transparent:true,blending:THREE.MultiplyBlending,depthTest:false,depthWrite:false}));M.position.set(CX,CY,-10);M.renderOrder=999;G.add(M);}
   return BGCACHE[n]=G;
+}
+
+/* ===== エンディング : 古い居酒屋 ===== */
+/* 座標: 元画像160x72ドットの中心が原点、16ドット=1 */
+const CEIL=2.52; // 天井の高さ
+/* 形を手でこねるように変形。fn(頂点) が色を返せば、その頂点の色になる */
+function sculpt(g,fn){
+  g=g.clone();const a=g.attributes.position,v=new V3(),c=new C3(),C=[];
+  for(let q=0;q<a.count;q++){v.fromBufferAttribute(a,q);const cl=fn(v);a.setXYZ(q,v.x,v.y,v.z);c.set(cl);C.push(c.r,c.g,c.b);}
+  g.computeVertexNormals();g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g;
+}
+const mixC=(a,b,t)=>new C3(a).lerp(new C3(b),Math.max(0,Math.min(1,t)));
+const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
+const bell=(x,w)=>Math.exp(-x*x/(w*w));
+/* 先細りの丸棒 (腕・脚) : 0→L の Y方向 */
+function limbGeo(L,r1,r2){const p=[];for(let q=0;q<=6;q++){const a=-Math.PI/2+q/6*Math.PI/2;p.push(new THREE.Vector2(Math.max(.0001,Math.cos(a)*r1),Math.sin(a)*r1));}
+  for(let q=0;q<=6;q++){const a=q/6*Math.PI/2;p.push(new THREE.Vector2(Math.max(.0001,Math.cos(a)*r2),L+Math.sin(a)*r2));}return new THREE.LatheGeometry(p,18);}
+function limb(a,b,r1,r2,cl){const A=new V3(...a),D=new V3(...b).sub(A),g=limbGeo(D.length(),r1,r2);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),D.clone().normalize()));g.translate(...a);return[g,cl];}
+const tube=(pts,r,seg=14)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q=>new V3(...q))),seg,r,7);
+
+/* ---- 土壁: しみ・ひび・わら・はがれ ---- */
+function wallTex(){
+  const W=1200,H=620,R=seedRnd(77),X=d=>((d-80)/16+6)*100,Y=d=>(3.5+(d-36)/16)*100;
+  // 元の絵の、すそから立ちのぼる大きなしみの輪郭 (ドット座標)
+  const S=[[-20,56],[0,62],[5,64],[8,50],[13,45],[17,41],[22,48],[27,54],[33,50],[38,52],[44,47],[60,52],[72,50],[76,42],[80,36],[93,33],[100,32],[104,36],[106,43],[113,47],[120,49],[126,57],[133,56],[137,51],[142,48],[147,47],[152,53],[158,45],[182,50]];
+  const top=x=>{const d=(x/100-6)*16+80;for(let q=1;q<S.length;q++)if(d<=S[q][0]){const[a,b]=S[q-1],[c,e]=S[q];return Y(b+(e-b)*smooth(a,c,d));}return Y(50);};
+  const n1=noise2(31),n2=noise2(57),cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true}),D=x.createImageData(W,H),a=D.data;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+    const big=n1(i*.012,j*.012),mid=n2(i*.05,j*.05),fine=n1(i*.23+9,j*.23+4);let v=1+(big-.5)*.2+(mid-.5)*.11+(fine-.5)*.09+(R()-.5)*.05;
+    const d=j-top(i)-(mid-.5)*46-(big-.5)*40; // しみ: ふちが一番濃い、水が乾いたあと
+    let st=smooth(-5,9,d)*.17+bell(d-4,7)*.1;
+    const d2=n2(i*.009+40,j*.013+11);st+=bell(d2-.63,.018)*.09+smooth(.63,.66,d2)*.07; // 輪じみ
+    const soot=smooth(300,60,j)*.2*(.6+big*.8);                                         // 天井ぎわの煙のすす
+    v*=1-st-soot;const o=(j*W+i)*4,warm=1-st*.35;a[o]=214*v;a[o+1]=194*v*(1-soot*.12);a[o+2]=138*v*warm*(1-soot*.35);a[o+3]=255;}
+  x.putImageData(D,0,0);
+  for(let q=0;q<2600;q++){const u=R()*W,v=R()*H,an=R()*6.3,L=4+R()*11;x.strokeStyle=R()<.5?'rgba(108,82,38,.28)':'rgba(246,232,186,.3)';x.lineWidth=.8+R()*.8;x.beginPath();x.moveTo(u,v);x.quadraticCurveTo(u+Math.cos(an)*L*.5+R()*3,v+Math.sin(an)*L*.5,u+Math.cos(an)*L,v+Math.sin(an)*L);x.stroke();} // わら
+  // 雨だれ
+  for(const[u,l,w]of[[232,190,12],[250,120,7],[560,150,9],[905,90,8],[985,230,11],[1100,170,14]]){const g=x.createLinearGradient(0,90,0,90+l);g.addColorStop(0,'rgba(96,70,30,.34)');g.addColorStop(1,'rgba(96,70,30,0)');x.fillStyle=g;x.beginPath();x.moveTo(u-w,90);x.quadraticCurveTo(u-w*.4,90+l*.6,u,90+l);x.quadraticCurveTo(u+w*.6,90+l*.5,u+w,90);x.fill();}
+  // 土がはがれて、下地と竹の骨組みが見えている所
+  for(const[u,v,r]of[[846,402,40],[1112,300,30],[70,330,34]]){const P=Array.from({length:15},(_,q)=>{const an=q/15*6.283,k=r*(.62+R()*.55);return[u+Math.cos(an)*k*1.15,v+Math.sin(an)*k*.85];}),path=(o=0)=>{x.beginPath();P.forEach(([p,q],n)=>n?x.lineTo(p+o,q+o):x.moveTo(p+o,q+o));x.closePath();};
+    path(-2);x.fillStyle='rgba(250,238,196,.75)';x.fill();path();x.fillStyle='#8c6c40';x.fill();x.save();path();x.clip();x.strokeStyle='#b89458';x.lineWidth=5;for(let q=-3;q<4;q++){x.beginPath();x.moveTo(u-60,v+q*17+R()*5);x.lineTo(u+60,v+q*17+R()*5);x.stroke();}x.strokeStyle='#5c4424';x.lineWidth=2.5;for(let q=-1;q<2;q++){x.beginPath();x.moveTo(u+q*28,v-50);x.lineTo(u+q*28+4,v+50);x.stroke();}
+    path(4);x.lineWidth=9;x.strokeStyle='rgba(50,32,12,.45)';x.stroke();x.restore();}
+  // ひび
+  const crack=(u,v,an,L,w,dp=0)=>{const pts=[[u,v]];let n=an;while(L>0){n+=(R()-.5)*1.25;n+=(an-n)*.3;const s=6+R()*11;u+=Math.cos(n)*s;v+=Math.sin(n)*s;L-=s;pts.push([u,v]);if(dp<2&&R()<.2)crack(u,v,n+(R()<.5?-1:1)*(.6+R()*.6),L*.45,w*.6,dp+1);}
+    for(const[o,cl,k]of[[1.6,'rgba(255,244,206,.6)',1],[0,'#5a4222',1]]){x.strokeStyle=cl;x.lineCap='round';for(let q=1;q<pts.length;q++){x.lineWidth=Math.max(.7,w*(1-q/pts.length*.75));x.beginPath();x.moveTo(pts[q-1][0]+o,pts[q-1][1]+o);x.lineTo(pts[q][0]+o,pts[q][1]+o);x.stroke();}}};
+  for(const[d,e,an,L,w]of[[106,50,1.6,170,3.4],[128,62,.9,70,2.6],[147,28,-.7,60,2.4],[148,65,-.25,90,2.6],[17,51,-.2,46,2.4],[8,66,-2.2,50,2.4],[140,34,1.9,120,2.6],[24,4,1.15,150,3],[70,2,1.7,170,3.2],[66,30,.5,60,2],[88,3,1.2,110,2.6],[43,34,2.5,80,2.2],[118,34,1.4,60,2.2]])crack(X(d),Y(e),an,L,w);
+  for(const[d,e]of[[52,8],[79,15],[31,35],[132,32],[3,17],[62,22]]){x.fillStyle='#6b5228';x.beginPath();x.arc(X(d),Y(e),3.4,0,7);x.fill();x.fillStyle='rgba(255,244,206,.5)';x.beginPath();x.arc(X(d)+2.4,Y(e)+2.4,2,0,7);x.fill();}
+  const mk=C=>{const T=new THREE.CanvasTexture(C);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=4;return T;},pk=document.createElement('canvas');pk.width=W;pk.height=H;const y=pk.getContext('2d'),E=x.getImageData(0,0,W,H),b=E.data;
+  for(let q=0;q<b.length;q+=4){const v=Math.min(1.08,Math.pow((b[q]*.5+b[q+1]*.5)/196,.75));b[q]=255*v;b[q+1]=176*v;b[q+2]=250*v;}y.putImageData(E,0,0);
+  return[mk(cv),mk(pk)];
+}
+/* ---- 手書きのお品書き (元の絵と同じ並び) ---- */
+const KANA={め:[[[2.2,1.5],[2.8,4],[4.2,6.6],[6,8.4]],[[6.3,1],[5.6,4],[4,7],[2.2,8.6],[1,7.6],[1.3,5.2],[3.6,3.4],[6.6,3],[8.8,4.6],[8.8,7],[7.2,8.8],[5.8,9.2]]],
+  に:[[[1.8,1.4],[1.3,5],[1.7,8.6],[2.4,7.4]],[[4.4,2.8],[6.2,2.6],[8.4,2.8]],[[4.6,6],[4.2,7.4],[5.4,8.4],[8.8,8.2]]],
+  ゅ:[[[2.6,2.8],[2.2,5.4],[2.5,7.4],[3.2,5.4],[5,4],[7.2,4.4],[7.8,5.8],[6.8,7.2],[5.2,7]],[[5.4,2],[5.7,5.4],[5.3,8],[4.2,9]]],
+  さ:[[[1.6,3.6],[5,3.2],[8.6,2.4]],[[4.4,.8],[5.6,3.4],[7.4,6]],[[7.2,6.2],[5,5.6],[2.6,6.2],[2.2,7.8],[4,9],[7,9]]],
+  か:[[[1.2,3.8],[4,3.2],[5.8,3.2],[6.2,5],[5.4,8],[4.2,8.8],[3.2,7.8]],[[4,1],[3.4,4.4],[1.4,8.8]],[[7.4,2.4],[8.6,3.8],[9,5.4]]],
+  な:[[[1.4,2.8],[3.6,2.6],[5.4,2]],[[3.8,.8],[3,3.6],[1.4,6]],[[6.8,2.2],[8.2,2.8],[8.8,3.8]],[[6,4],[6.2,7.6],[5,9],[3.2,8.6],[3.4,7.4],[5.2,7.2],[7,8],[8.6,9.2]]],
+  と:[[[3,1.2],[3.6,3.2],[4.4,4.6]],[[8,2.8],[4.4,4.8],[2.4,6.6],[2.8,8.2],[5,8.8],[8.4,8.4]]],
+  り:[[[3,1.4],[2.6,4],[3,6],[3.8,4.8]],[[6.8,1.2],[7.2,4.4],[6.6,7.2],[4.6,9.4]]],
+  ま:[[[1.8,2.6],[5,2.5],[8.2,2.2]],[[2.2,4.8],[5,4.7],[7.8,4.4]],[[5,.8],[5.2,4],[5.2,7.4],[4.2,9],[2.2,8.6],[2.4,7.2],[5,7],[7,7.8],[8.4,9]]],
+  ビ:[[[2.4,1.2],[2.4,5],[2.6,8],[4.4,8.6],[8.2,8.4]],[[7.2,3],[5,4.4],[2.6,5]],[[7.4,.4],[8,1.6]],[[8.9,0],[9.5,1.2]]],
+  ー:[[[5,1],[5.4,5],[5,9]]],ル:[[[3.4,1.6],[3.2,5.4],[1.4,8.8]],[[6.2,1.2],[6,5],[6.2,8.6],[7.8,7.6],[9.2,5.8]]]};
+const MENUW=['めにゅ','さかな','とり','まめ','ビール'];
+/* 太さがふらつく筆の線 */
+function brush(x,pts,w,R){const P=new THREE.CatmullRomCurve3(pts.map(([a,b])=>new V3(a,b,0))),L=P.getLength(),n=Math.max(8,L/1.6|0);let k=1;for(let q=0;q<=n;q++){const t=q/n,p=P.getPoint(t);k+=(R()-.5)*.16;k+=(1-k)*.12;const r=w*k*(t<.08?.8+t*3:1-smooth(.7,1,t)*.42);x.beginPath();x.ellipse(p.x+(R()-.5)*.7,p.y+(R()-.5)*.7,r,r*.82,.6,0,7);x.fill();}}
+function menuTex(){return canvasTex(860,400,(x,W,H)=>{const R=seedRnd(4242),n=noise2(12);
+  const D=x.createImageData(W,H),a=D.data;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const s=n(i*.013,j*.016),v=188+(n(i*.09,j*.09)-.5)*16+(R()-.5)*9-smooth(.52,.6,s)*17-bell(s-.52,.012)*9-smooth(60,0,Math.min(i,j,W-i,H-j))*18,o=(j*W+i)*4;a[o]=v;a[o+1]=v*.985;a[o+2]=v*.955;a[o+3]=255;}x.putImageData(D,0,0);
+  MENUW.forEach((w,c)=>{const cx=W-92-c*168,sz=c===4?12.2:c===0?12.6:12.4,st=w.length===2?168:122,y0=w.length===2?34:18;[...w].forEach((ch,q)=>{const tl=(R()-.5)*.36,k=sz*(.84+R()*.26)*(ch==='ゅ'?.86:1),ox=cx+(R()-.5)*30,oy=y0+q*st+st*.5+(R()-.5)*9;
+      for(const s of KANA[ch]){const P=s.map(([u,v])=>{u=(u-5)*k;v=(v-5)*k*.96;return[ox+u*Math.cos(tl)-v*Math.sin(tl)+(R()-.5)*8.5,oy+u*Math.sin(tl)+v*Math.cos(tl)+(R()-.5)*8.5];});x.fillStyle=c?'rgba(66,62,58,.9)':'rgba(28,112,92,.93)';brush(x,P,(c?6.4:7.2)*(.8+R()*.5),R);}});});
+  // かすれ
+  for(let q=0;q<900;q++){x.fillStyle='rgba(190,186,178,.55)';x.fillRect(R()*W,R()*H,1+R()*5,1);}
+});}
+/* ---- ビールのポスター: 夏の海・赤い水着の女性・ジョッキ (昭和の酒場風) ---- */
+function posterTex(){return canvasTex(480,560,(x,W,H)=>{
+  const R=seedRnd(99),E=(cx,cy,rx,ry,cl,an=0)=>{x.fillStyle=cl;x.beginPath();x.ellipse(cx,cy,rx,ry,an,0,7);x.fill();},B=(cl,f,lw,sc)=>{x.beginPath();f(x);if(cl){x.fillStyle=cl;x.fill();}if(sc){x.strokeStyle=sc;x.lineWidth=lw;x.lineCap=x.lineJoin='round';x.stroke();}};
+  let g=x.createLinearGradient(0,0,0,400);g.addColorStop(0,'#6fc4f2');g.addColorStop(1,'#d8f2ff');x.fillStyle=g;x.fillRect(0,0,W,H);
+  E(392,78,40,40,'#fff29a');E(392,78,31,31,'#ffe23c');
+  for(const[a,b,r]of[[40,300,62],[96,262,60],[30,372,64],[120,340,70],[380,340,60],[440,300,56],[430,372,66],[340,378,50]])E(a,b,r,r*.9,'#ffffff');
+  g=x.createLinearGradient(0,400,0,H);g.addColorStop(0,'#3a86d8');g.addColorStop(1,'#1c4ca8');x.fillStyle=g;x.fillRect(0,402,W,H);x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=4;for(let q=0;q<9;q++){const u=R()*W,v=420+q*15;x.beginPath();x.moveTo(u,v);x.quadraticCurveTo(u+22,v-8,u+48,v);x.stroke();}
+  const SK='#ffd2ae',SD='#eda981',LN='#a35a3c',HR='#7a4022',HL='#a8623a',RD='#e02a34',RS='#ab1622';
+  // うしろ髪
+  B(HR,c=>{c.moveTo(150,150);c.bezierCurveTo(120,60,290,40,296,140);c.bezierCurveTo(316,190,300,240,318,290);c.bezierCurveTo(290,312,262,290,250,270);c.lineTo(178,270);c.bezierCurveTo(166,300,128,306,112,286);c.bezierCurveTo(136,240,128,190,150,150);});
+  // 首・肩・体
+  B(SK,c=>{c.moveTo(196,230);c.lineTo(196,288);c.bezierCurveTo(160,304,118,306,106,346);c.bezierCurveTo(110,390,132,400,132,430);c.lineTo(138,H);c.lineTo(310,H);c.lineTo(314,430);c.bezierCurveTo(316,390,330,370,328,340);c.bezierCurveTo(322,312,290,298,252,288);c.lineTo(252,230);},4,LN);
+  B(SD,c=>{c.moveTo(196,258);c.bezierCurveTo(212,288,240,286,252,258);c.lineTo(252,276);c.bezierCurveTo(236,300,210,300,196,280);});
+  // 赤い水着 (ワンピース型)
+  B(RD,c=>{c.moveTo(150,302);c.lineTo(168,298);c.bezierCurveTo(172,340,190,366,222,368);c.bezierCurveTo(254,366,274,340,280,298);c.lineTo(298,304);c.bezierCurveTo(300,350,322,380,318,420);c.bezierCurveTo(312,470,312,520,314,H);c.lineTo(134,H);c.bezierCurveTo(140,510,134,470,128,420);c.bezierCurveTo(124,380,148,350,150,302);},4,RS);
+  B(null,c=>{c.moveTo(150,430);c.bezierCurveTo(190,452,254,452,298,430);},5,'#ffffff');B(null,c=>{c.moveTo(148,446);c.bezierCurveTo(190,468,254,468,300,446);},5,'#ffffff');
+  // 左腕 (腰へ)
+  B(SK,c=>{c.moveTo(108,336);c.bezierCurveTo(66,376,40,440,52,470);c.bezierCurveTo(66,498,112,512,140,508);c.lineTo(144,484);c.bezierCurveTo(116,480,94,468,92,456);c.bezierCurveTo(98,430,122,410,130,384);},4,LN);
+  // 顔
+  B(SK,c=>{c.moveTo(166,146);c.bezierCurveTo(162,206,186,246,224,250);c.bezierCurveTo(262,246,286,206,282,146);c.bezierCurveTo(276,92,172,92,166,146);},4,LN);
+  E(188,200,15,9,'rgba(255,120,110,.5)');E(260,200,15,9,'rgba(255,120,110,.5)');
+  for(const s of[-1,1]){const u=224+s*29;E(u,172,14,12,'#fff');E(u+3,173,8.5,10.5,'#4a68c8');E(u+3,174,4.6,6.5,'#141430');E(u+6,169,3,3,'#fff');
+    B(null,c=>{c.moveTo(u-16,170);c.quadraticCurveTo(u,151,u+17,168);},5.5,'#2a1410');B(null,c=>{c.moveTo(u+s*15,166);c.lineTo(u+s*23,158);},4,'#2a1410');B(null,c=>{c.moveTo(u-14,146);c.quadraticCurveTo(u,137,u+14,145);},5,HR);}
+  B(null,c=>{c.moveTo(226,180);c.quadraticCurveTo(234,196,222,198);},3.5,SD);
+  B('#c8202c',c=>{c.moveTo(200,212);c.quadraticCurveTo(224,220,250,211);c.quadraticCurveTo(228,246,200,212);});B('#fff',c=>{c.moveTo(207,215);c.quadraticCurveTo(225,221,243,215);c.quadraticCurveTo(226,227,207,215);});
+  // 前髪・リボン
+  B(HR,c=>{c.moveTo(158,174);c.bezierCurveTo(140,70,260,40,292,120);c.bezierCurveTo(300,146,296,164,290,178);c.bezierCurveTo(286,144,262,124,232,112);c.bezierCurveTo(214,136,180,140,168,146);c.bezierCurveTo(162,156,162,166,158,174);});
+  B(null,c=>{c.moveTo(178,104);c.bezierCurveTo(200,80,236,76,258,94);},6,HL);
+  B('#ffffff',c=>{c.moveTo(164,92);c.lineTo(128,68);c.lineTo(134,112);c.closePath();c.moveTo(164,92);c.lineTo(190,58);c.lineTo(202,94);c.closePath();},4,'#c8d4e8');E(166,92,11,11,RD);
+  // ジョッキを持つ右腕
+  B(SK,c=>{c.moveTo(318,376);c.bezierCurveTo(356,398,414,412,424,372);c.bezierCurveTo(428,336,410,296,398,258);c.lineTo(362,268);c.bezierCurveTo(370,300,376,324,372,338);c.bezierCurveTo(350,334,322,314,292,303);},4,LN);B(SK,c=>{c.moveTo(286,306);c.lineTo(322,322);c.lineTo(318,372);c.lineTo(304,356);});
+  g=x.createLinearGradient(330,0,412,0);g.addColorStop(0,'#ffcf3c');g.addColorStop(.5,'#ffb010');g.addColorStop(1,'#ec8a00');
+  B(null,c=>{c.moveTo(412,190);c.bezierCurveTo(452,186,452,262,412,256);},13,'#cfe6f4');
+  B(g,c=>c.rect(332,168,80,100),6,'#e8f6ff');B('rgba(255,255,255,.55)',c=>{c.rect(344,186,9,70);c.rect(366,186,9,70);c.rect(388,186,9,70);});
+  for(const[a,b,r]of[[338,164,17],[360,154,21],[386,154,20],[406,166,15],[372,168,18]])E(a,b,r,r*.85,'#fffdf2');E(341,184,8,14,'#fffdf2');
+  for(let q=0;q<4;q++)B(SK,c=>c.ellipse(404,208+q*15,15,8.5,.1,0,7),3,LN);
+  // ビールの文字(たて)
+  x.fillStyle='#fff';for(const[lw,cl]of[[17,'#fff'],[0,'#d8141c']])['ビ','ー','ル'].forEach((ch,q)=>{for(const s of KANA[ch]){x.beginPath();s.forEach(([u,v],n)=>{const a=14+u*7,b=26+q*76+v*7;n?x.lineTo(a,b):x.moveTo(a,b);});x.strokeStyle=cl;x.lineWidth=lw||9;x.lineCap=x.lineJoin='round';x.stroke();}});
+  // 日焼け・折り目・よごれ
+  x.fillStyle='rgba(232,206,140,.2)';x.fillRect(0,0,W,H);for(const[a,b,c,d]of[[0,282,W,278],[242,0,238,H]]){x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=3;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.strokeStyle='rgba(90,70,40,.28)';x.lineWidth=2;x.beginPath();x.moveTo(a+2,b+3);x.lineTo(c+2,d+3);x.stroke();}
+  for(let q=0;q<40;q++)E(R()*W,R()*H,2+R()*7,2+R()*5,'rgba(120,90,40,.1)',R()*3);
+  // やぶれたふち
+  x.globalCompositeOperation='destination-out';for(const[a,b,r]of[[W,H,34],[0,H,20],[W,190,10],[0,60,9],[300,0,9],[120,H,10]]){x.beginPath();for(let q=0;q<9;q++){const n=q/9*6.283,k=r*(.7+R()*.6);x.lineTo(a+Math.cos(n)*k,b+Math.sin(n)*k);}x.fill();}
+});}
+/* ---- 透明なジョッキ。水面は傾けても水平のまま、量に合わせて下がる ---- */
+const MUGR=.108,MUGH=.27;let GLASS=null,GLASS2=null,BEER=null,FOAM=null;
+function glassMug(hs=1){
+  if(!GLASS){GLASS=new THREE.MeshStandardMaterial({color:'#a8cce0',roughness:.06,metalness:0,transparent:true,opacity:.17,envMap:CHROME,envMapIntensity:.55,side:THREE.DoubleSide,depthWrite:false});
+    GLASS2=GLASS.clone();GLASS2.opacity=.5;GLASS2.color.set('#c4e0ee');
+    BEER=new THREE.MeshStandardMaterial({color:'#f08a00',roughness:.3,emissive:'#d06800',emissiveIntensity:.35});FOAM=new THREE.MeshStandardMaterial({color:'#fffaf0',roughness:.9,emissive:'#8a8272',emissiveIntensity:.35});}
+  const G=new THREE.Group(),V=(a,b)=>new THREE.Vector2(a,b),r=MUGR,h=MUGH;
+  const add=(g,m,o)=>{const M=new THREE.Mesh(g,m);M.renderOrder=o;G.add(M);return M;};
+  add(new THREE.LatheGeometry([V(.001,-.035),V(r+.012,-.035),V(r+.022,-.02),V(r+.02,h),V(r+.008,h+.008),V(r+.003,h),V(r+.003,0),V(.001,0)],32),GLASS,5);
+  add(new THREE.TorusGeometry(r+.012,.007,8,32).rotateX(Math.PI/2).translate(0,h,0),GLASS2,6);add(new THREE.TorusGeometry(r+.014,.011,8,32).rotateX(Math.PI/2).translate(0,-.025,0),GLASS2,6);
+  add(tube([[hs*(r+.01),h*.86,0],[hs*(r+.1),h*.82,0],[hs*(r+.125),h*.5,0],[hs*(r+.1),h*.18,0],[hs*(r+.01),h*.13,0]],.018,20),GLASS2,6);
+  for(let q=0;q<8;q++){const a=q/8*6.283+.2;add(new THREE.CylinderGeometry(.006,.006,h*.7,5).translate(Math.cos(a)*(r+.019),h*.45,Math.sin(a)*(r+.019)),GLASS,6);}
+  const beer=add(new THREE.CylinderGeometry(r,r,1,32,1),BEER,0),foam=add(new THREE.CylinderGeometry(r*1.005,r*1.005,1,32,1),FOAM,0),up=beer.geometry.attributes.position.array.map((v,n)=>n%3===1&&v>0?1:0);
+  // 量 lv(0〜1)、傾き a(ラジアン)
+  G.level=(lv,a=0)=>{const s=-Math.tan(Math.max(-1.35,Math.min(1.35,a))),top=(c,x)=>Math.max(0,Math.min(h,c+x*s)),goal=lv*h*.84;let lo=-2,hi=2;
+    for(let q=0;q<16;q++){const c=(lo+hi)/2;let v=0,w=0;for(let u=-4;u<5;u++){const x=u/4.5,k=Math.sqrt(1-x*x);v+=top(c,x*r)*k;w+=k;}v/w<goal?lo=c:hi=c;}
+    const c=lo,f=.012+.034*lv,A=beer.geometry.attributes.position,F=foam.geometry.attributes.position;
+    for(let q=0;q<A.count;q++){const x=A.getX(q),y=top(c,x);A.setY(q,up[q*3+1]?y:0);F.setY(q,up[q*3+1]?Math.min(h+.03,y+(y>.002?f:0)):Math.max(0,y-.004));}
+    A.needsUpdate=F.needsUpdate=true;beer.geometry.computeVertexNormals();beer.geometry.boundingSphere=null;beer.visible=foam.visible=lv>.015;};
+  G.level(1);return G;
+}
+/* ---- サラリーマン。+x向きが正面。kind 0=めがね・薄毛 1=ふさふさ ---- */
+function salaryman(kind){
+  const M=new THREE.Group(),U=M.up=new THREE.Group(),SKIN=kind?'#eebb94':'#f2bd98',SH='#f1f3fb',PT=kind?'#4c5660':'#454e58',near=kind?-1:1; // near: カメラ側の腕
+  const mat=(o={})=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,...o});
+  const add=(P,g,o)=>{const q=new THREE.Mesh(merge(P),mat(o));q.castShadow=q.receiveShadow=true;g.add(q);return q;};
+  M.add(U);const V=(a,b)=>new THREE.Vector2(a,b),fat=kind?.0:.075;
+  // シャツの胴 : 肩・胸・おなか・しわ
+  const prof=[[.001,-1.38],[.2,-1.37],[.25,-1.3],[.255,-1.2],[.255,-1.08],[.25,-.94],[.245,-.8],[.24,-.68],[.225,-.58],[.19,-.5],[.13,-.44],[.095,-.41],[.085,-.36],[.001,-.355]];
+  const torso=sculpt(new THREE.LatheGeometry(new THREE.SplineCurve(prof.map(q=>V(...q))).getPoints(46).map(q=>V(Math.max(.001,q.x),q.y)),44,-Math.PI/2),v=>{const f=v.x>0?1:0,b=bell(v.y+1.08,.24);v.x*=1+(f?b*fat*4.4:0);v.z*=1.3;v.x*=.94;
+    const fold=Math.sin(v.y*46+v.z*13+v.x*9)*.0055*bell(v.y+1.2,.17)+Math.sin(v.z*34+v.y*9)*.004*bell(v.y+.75,.3);v.x+=Math.sign(v.x)*fold;v.z*=1+fold*2;v.x+=.05*smooth(-1.1,-.4,v.y);return mixC(SH,'#c4cae0',bell(v.y+1.3,.1)*.7+Math.max(0,Math.sin(v.y*46+v.z*13+v.x*9))*.16*bell(v.y+1.2,.2));});
+  const fx=y=>{const b=bell(y+1.08,.24);return .24*.94*(1+b*fat*4.4)+.05*smooth(-1.1,-.4,y)+.012;};
+  const P=[[torso]];
+  P.push([new THREE.CylinderGeometry(1,1,1,40),'#2a2024',.004,-1.305,0,.252,.05,.338]);P.push(limb([.035,-.46,0],[.05,-.19,0],.092,.088,mixC(SKIN,'#a86a4c',.12))); // ベルト
+  // えり・ネクタイ・ボタン・胸ポケット
+  for(const s of[-1,1])P.push([sculpt(BOX.clone(),v=>{v.x*=.05;v.y*=.1;v.z*=.13;v.z+=v.y*s*-.5;return'#ffffff';}),null,.135,-.43,s*.075,1,1,1,s*.35,0,.75]);
+  P.push([SPH,'#a01c26',.245,-.505,0,.03,.036,.038],[SPH,'#a01c26',.262,-.56,0,.024,.05,.034]);{const L=[-.5,-.62,-.74,-.86,-.98,-1.08],W=[.028,.042,.05,.055,.058,.03];for(let q=0;q<5;q++){const a=[fx(L[q])-(q?0:.02),L[q],0],b=[fx(L[q+1]),L[q+1],0],D=new V3(b[0]-a[0],b[1]-a[1],0),g=new THREE.CylinderGeometry(1,1,1,10);P.push([sculpt(g,v=>{const t=v.y+.5,w=W[q+1]+(W[q]-W[q+1])*t;v.y*=D.length()*1.03;v.x*=.014;v.z*=w;return Math.floor((L[q]*30+v.y*30+v.z*20))%3?'#b8202c':'#8a1420';}),null,(a[0]+b[0])/2,(a[1]+b[1])/2,0,1,1,1,0,0,Math.atan2(D.y,D.x)+Math.PI/2]);}}
+  P.push([BOX,'#dfe3f0',fx(-.72)-.035,-.72,near*.14,.012,.13,.12,0,near*-.35,0],[CYL,'#2848a0',fx(-.7)-.03,-.64,near*.13,.008,.09,.008]);
+  add(P,U);
+  // ズボン・くつ
+  const K=[];for(const s of[-1,1]){const z=s*.135,kx=.52,fxx=s===near?.5:.62;K.push(limb([-.02,-1.32,z],[kx,-1.24,z*1.15],.155,.112,PT),limb([kx,-1.24,z*1.15],[fxx,-2.03,z*1.1],.112,.078,PT));
+    K.push([sculpt(new THREE.SphereGeometry(1,20,14),v=>{v.y=v.y<-.35?-.35:v.y;v.z*=.078*(1-.15*v.x);v.y*=.085*(1-.35*smooth(0,1,v.x));v.x*=.17;return'#33201a';}),null,fxx+.08,-2.13,z*1.1],[CYL,'#2a2a34',fxx,-2.05,z*1.1,.068,.12,.068]);}
+  K.push([sculpt(new THREE.SphereGeometry(1,24,16),v=>{v.x*=.24;v.y*=.17;v.z*=.32;return PT;}),null,-.02,-1.36,0]);add(K,M,{roughness:.88});
+  // 奥の腕 (テーブルに置いたまま)
+  const F=[limb([.03,-.56,-near*.29],[.3,-.86,-near*.33],.092,.07,SH),limb([.3,-.86,-near*.33],[.62,-.86,-near*.2],.07,.052,SH),limb([.62,-.86,-near*.2],[.7,-.865,-near*.17],.036,.036,SKIN),[SPH,SKIN,.76,-.87,-near*.15,.07,.036,.05]];for(let q=0;q<4;q++)F.push(limb([.78,-.872,-near*.15+(q-1.5)*.024],[.86,-.892,-near*.14+(q-1.5)*.026],.015,.012,SKIN));add(F,U);
+  // ---- 頭 ----
+  const H=M.head=new THREE.Group();H.position.set(.07,-.06,0);U.add(H);
+  const face=v=>{const x=v.x,y=v.y,z=v.z,low=Math.max(0,-y),f=smooth(.1,.8,x);
+    v.x=x*(x>0?.225:.26);v.y=y*.3;v.z=z*.215*(1-.3*Math.pow(low,1.7));                   // 頭の骨格
+    if(x<0)v.x*=1-.32*smooth(.25,1,low);                                                  // えり足
+    v.x+=f*(-.03*bell(y-.12,.13)*(bell(z-.38,.2)+bell(z+.38,.2))+.014*bell(y-.32,.12)     // 目のくぼみ・眉の骨
+      +.018*bell(y+.18,.2)*(bell(z-.45,.2)+bell(z+.45,.2))                                // ほお
+      +.02*bell(y+.5,.1)*bell(z,.3)+.03*bell(y+.86,.18)*bell(z,.35)-.012*bell(y+.66,.07)*bell(z,.3)); // 口もと・あご
+    let c=mixC(SKIN,'#e8806c',f*.55*bell(y+.16,.2)*(bell(z-.5,.2)+bell(z+.5,.2)));          // ほろ酔いの赤み
+    c=mixC(c,kind?'#a88674':'#b0988a',f*.28*smooth(-.32,-.62,y)+(.16*smooth(-.3,-.7,y)));   // ひげの剃りあと
+    return mixC(c,'#c4503e',bell(y+.53,.055)*bell(z,.27)*f*1.1);};
+  const EY=[],N=[[sculpt(new THREE.SphereGeometry(1,64,48),face)]];
+  N.push([sculpt(new THREE.SphereGeometry(1,24,18),v=>{const t=smooth(1,-.6,v.y);v.x=v.x*(.026+.034*t);v.z=v.z*(.022+.022*t);v.y*=.068;return mixC(SKIN,'#e07a62',t*.45);}),null,.236,-.035,0,1,1,1,0,0,.2]);
+  for(const s of[-1,1]){N.push([SPH,mixC(SKIN,'#e07a62',.3),.232,-.078,s*.026,.02,.016,.018]);
+    N.push([sculpt(new THREE.SphereGeometry(1,20,16),v=>{const r=Math.hypot(v.x,v.y);const c=v.z*s>0&&r<.62?mixC(SKIN,'#b86a50',.6):SKIN;if(v.z*s>0&&r<.62)v.z*=.2;v.x*=.036*(1-.25*Math.max(0,-v.y));v.y*=.062;v.z*=.024;return c;}),null,-.03,-.005,s*.212,1,1,1,0,s*.45,-.12]); // 耳
+    const ey=.03,ez=s*.083,ex=.186;EY.push([SPH,'#fdfdfb',ex,ey,ez,.033,.03,.036],[SPH,kind?'#20140e':'#1c2c50',ex+.022,ey-.001,ez+s*.002,.0145,.018,.018],[SPH,'#ffffff',ex+.035,ey+.008,ez+near*.007,.004]);
+    EY.push([new THREE.SphereGeometry(1,20,10,0,6.2832,0,1.25),mixC(SKIN,'#c88468',.35),ex-.001,ey+.002,ez,.036,.034,.039,0,0,kind?-.5:-.28]); // まぶた
+    const by=kind?.088:.096;for(let q=0;q<9;q++){const u=q/8;EY.push([SPH,kind?'#23262c':'#3a3c42',.215-.05*u*u,by+(kind?u*.034-.008:Math.sin(u*3)*.012-.004),s*(.032+u*.105),.012,kind?.0135:.0095,.013]);}}
+  add(N,H,{roughness:.56});const calm=add(EY,H,{roughness:.5});
+  // 笑顔 : 細めた目・上がった眉・あいた口。顔の表面に沿わせる
+  const on=(y,z,o)=>{const t=new V3(0,y/.3,0),low=Math.max(0,-t.y);t.z=z/(.215*(1-.3*Math.pow(low,1.7)));t.x=Math.sqrt(Math.max(.02,1-t.y*t.y-t.z*t.z));face(t);return[t.x+o,y,z];};
+  const lip=(a,b,o,cl,wd=1)=>sculpt(new THREE.PlaneGeometry(2,1,24,10),v=>{const u=v.x*wd,t=.5-v.y,z=-u*.088,e=1-u*u,top=-.137-.02*e,bot=-.139-.092*Math.pow(Math.max(0,e),.75),k=a+(b-a)*t;v.set(...on(top+(bot-top)*k,z,o));return cl;});
+  const SM=[[lip(0,1,.007,'#6e1018')],[lip(.02,.34,.010,'#ffffff',.9)],[lip(.7,.98,.010,'#e8707a',.62)]];
+  {const rim=[];for(let q=0;q<=24;q++){const u=q/12-1;rim.push(on(-.137-.02*(1-u*u),-u*.09,.006));}SM.push([tube(rim,.005,40),'#a84838']);}
+  for(const s of[-1,1]){const E1=[],B1=[];for(let q=0;q<=8;q++){const u=q/4-1;E1.push(on(.018+.026*(1-u*u),s*.083+u*.04,.012));B1.push(on(.1+.02*(1-u*u),s*.088+u*.048,.006));}
+    SM.push([tube(E1,.0085,20),'#1c1614'],[tube(B1,kind?.0125:.009,20),kind?'#23262c':'#3a3c42']);SM.push([SPH,'#f08a7c',...on(-.062,s*.128,-.004),.012,.024,.03]);}
+  const glad=add(SM,H,{roughness:.6,side:THREE.DoubleSide});glad.castShadow=false;glad.visible=false;M.smile=v=>{glad.visible=v;calm.visible=!v;};
+  // 髪 : 毛流れのすじ入り
+  const HC=kind?['#50565e','#23272e']:['#343a42','#14181e'];
+  add([[sculpt(new THREE.SphereGeometry(1,96,64),v=>{const x=v.x,y=v.y,z=v.z,az=Math.abs(z);face(v);
+    const line=kind?.40-.1*Math.sin(z*7)-.62*smooth(.3,-.06,x)-(az>.5?.12:0):-.05-.38*smooth(.12,-.3,x);
+    let on=smooth(line-.05,line+.05,y)*(kind?1:smooth(.32,.02,x)*(1-smooth(.62,.8,y)*.0)*(1-smooth(.5,.72,y)*smooth(-.75,-.35,x)));
+    if(!kind)on*=1-smooth(.1,.3,x);
+    const st=Math.sin(Math.atan2(z,kind?y+.4:x)*42+y*6+Math.sin(y*11)*1.3),k=on>.02?(.035+(kind?.04*smooth(.1,.9,y):.0)+st*.0055)*on-.02*(1-on):-.03,l=Math.hypot(v.x,v.y,v.z)||1;v.multiplyScalar(1+k/l);return mixC(HC[1],HC[0],.5+st*.45);})]],H,{roughness:.42});
+  if(!kind){const Q=[];for(let q=0;q<7;q++){const x=-.13+q*.036;Q.push([tube([[x-.01,.17-Math.abs(q-3)*.004,-.17],[x+.015,.275,-.09],[x+.02,.302-Math.abs(q-3)*.004-(x>.05?.012:0),.0],[x+.012,.272,.1],[x-.004,.19,.175]],.0065,18),'#1c2026']);}add(Q,H,{roughness:.4}); // バーコード頭
+    const L=[];for(const s of[-1,1]){L.push([new THREE.TorusGeometry(.062,.0085,8,30),'#2a50a0',.238,.022,s*.083,1,1,1,0,Math.PI/2-s*.18,0],[...limb([.228,.036,s*.142],[-.02,.03,s*.222],.0065,.0065,'#2a50a0')]);}L.push(limb([.252,.032,-.022],[.252,.032,.022],.0065,.0065,'#2a50a0'));add(L,H,{roughness:.25,envMap:CHROME,envMapIntensity:.4});
+    for(const s of[-1,1]){const q=new THREE.Mesh(new THREE.CircleGeometry(.06,26),new THREE.MeshStandardMaterial({color:'#bfe0ff',transparent:true,opacity:.24,roughness:.05,envMap:CHROME,envMapIntensity:.5,side:THREE.DoubleSide,depthWrite:false}));q.position.set(.24,.022,s*.083);q.rotation.y=Math.PI/2-s*.18;H.add(q);}}
+  // ---- 手前の腕 : 肩と手の位置から、ひじの曲がりを決める ----
+  const A1=.4,A2=.42,sh=new V3(.05,-.57,near*.3),up=add([limb([0,0,0],[0,A1,0],.097,.076,SH)],U),fo=add([limb([0,0,0],[0,A2-.05,0],.076,.05,SH),limb([0,A2-.06,0],[0,A2+.01,0],.056,.056,'#ffffff')],U);
+  const hp=[[sculpt(new THREE.SphereGeometry(1,20,14),v=>{v.x*=.038;v.y*=.066;v.z*=.052;return SKIN;}),null,0,.05,0]];for(let q=0;q<4;q++){const z=(q-1.5)*.025;hp.push(limb([.012,.1,z],[.048,.125,z],.0155,.0145,SKIN),limb([.048,.125,z],[.072,.092,z],.0145,.0125,SKIN));}hp.push(limb([.02,.035,near*.045],[.062,.085,near*.05],.018,.014,SKIN));
+  const hand=add(hp,U);hand.scale.setScalar(1.08);
+  // 手をふる時の、ひらいた手
+  const op=[[sculpt(new THREE.SphereGeometry(1,20,14),v=>{v.x*=.03;v.y*=.07;v.z*=.062;return SKIN;}),null,0,.06,0]];for(let q=0;q<4;q++){const z=(q-1.5)*.03;op.push(limb([0,.1,z],[-.004,.195-Math.abs(q-1.5+near*.3)*.014,z*1.5],.0165,.0135,SKIN));}op.push(limb([.004,.04,near*-.045],[.01,.115,near*-.105],.0185,.015,SKIN));
+  const palm=add(op,U);palm.scale.setScalar(1.12);palm.visible=false;const Y1=new V3(0,1,0),tmp=new V3(),el=new V3(),dv=new V3();
+  M.reach=(t,tilt)=>{dv.copy(t).sub(sh);let d=Math.min(dv.length(),(A1+A2)*.995);dv.normalize();const a=(A1*A1-A2*A2+d*d)/(2*d),h=Math.sqrt(Math.max(0,A1*A1-a*a));
+    tmp.set(0,-1,near*.55).addScaledVector(dv,-tmp.dot(dv)).normalize();el.copy(sh).addScaledVector(dv,a).addScaledVector(tmp,h);
+    up.position.copy(sh);up.quaternion.setFromUnitVectors(Y1,tmp.copy(el).sub(sh).normalize());const w=sh.clone().addScaledVector(dv,d);fo.position.copy(el);fo.quaternion.setFromUnitVectors(Y1,tmp.copy(w).sub(el).normalize());hand.position.copy(w);hand.quaternion.copy(fo.quaternion);hand.rotateX(tilt||0);palm.position.copy(w);palm.quaternion.copy(fo.quaternion);palm.rotateX(tilt||0);palm.visible=!!M.waving;hand.visible=!M.waving;};
+  M.near=near;return M;
+}
+/* 重いので、初めてエンディングを見る時に組み立てる */
+function buildEnd(G){
+  const s0=1.72,std=(o)=>new THREE.MeshStandardMaterial(o);G.position.set(CX,CY+1.0,0);G.scale.setScalar(s0);
+  const add=(g,m,x=0,y=0,z=0,sh=true)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=sh;G.add(q);return q;};
+  const[T1,T2]=wallTex(),wg=new THREE.PlaneGeometry(12,6.2);
+  add(wg,std({map:T1,bumpMap:T1,bumpScale:2.2,roughness:.97}),0,.4,-1.6).castShadow=false;
+  const pink=add(wg.clone(),std({map:T2,roughness:.95,emissive:'#40183c',emissiveIntensity:1,transparent:true}),0,.4,-1.59);pink.castShadow=false;pink.renderOrder=-2;
+  // ピンクへの変化 : 絵は動かさず、ぼかした境目だけを上から下へ流す。SOFT=境目のぼけ幅(壁の高さに対する割合)
+  const SOFT=.35,am=canvasTex(4,128,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);for(let q=0;q<=16;q++){const v=Math.round(255*smooth(0,1,1-q/16));g.addColorStop(q/16,`rgb(${v},${v},${v})`);}x.fillStyle=g;x.fillRect(0,0,W,H);});
+  am.colorSpace=THREE.NoColorSpace;am.magFilter=THREE.LinearFilter;am.repeat.y=1/SOFT;pink.material.alphaMap=am;pink.wash=k=>{am.offset.y=-(1-k*(1+SOFT))/SOFT;};
+  // 木目
+  const grain=(seed,a,b)=>{const T=canvasTex(512,128,(x,W,H)=>{const R=seedRnd(seed),n=noise2(seed),D=x.createImageData(W,H),d=D.data,A=new C3(a).convertLinearToSRGB(),B=new C3(b).convertLinearToSRGB();for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=n(i*.008,j*.05),l=.5+.5*Math.sin((j*.32+v*17)),k=.25+l*.5+(n(i*.05,j*.7)-.5)*.6+(R()-.5)*.08,o=(j*W+i)*4;for(let c=0;c<3;c++)d[o+c]=255*([A.r,A.g,A.b][c]*(1-k)+[B.r,B.g,B.b][c]*k);d[o+3]=255;}x.putImageData(D,0,0);});T.magFilter=THREE.LinearFilter;T.wrapS=T.wrapT=THREE.RepeatWrapping;return T;};
+  const gD=grain(21,'#3c2818','#6e4c30'),gM=grain(33,'#5a3a22','#8e6340'),gT=grain(45,'#5c3238','#98606a'),wood=(t,o={})=>std({map:t,roughness:.75,...o});
+  // 床板
+  for(let q=0;q<9;q++)add(new THREE.BoxGeometry(12,.3,.5),wood(gM,{color:q%2?'#d8d0c8':'#ffffff'}),(q%3-1)*.1,-2.4,-1.4+q*.51).castShadow=false;
+  // 柱 : 天井まで通す。根元に束石のような台
+  const vg=(w,h,d)=>{const g=new THREE.BoxGeometry(h,w,d);g.rotateZ(Math.PI/2);return g;};
+  for(const x of[-4.25,4.0]){add(vg(.3,5,.3),wood(gD),x,CEIL-2.5,-1.45);}
+  // 天井 : 太い梁(壁ぎわ)、手前へのびる垂木、板
+  add(new THREE.BoxGeometry(12,.3,.34),wood(gD),0,CEIL-.05,-1.42);
+  const cv=add(new THREE.BoxGeometry(12,.1,5),std({map:grain(61,'#2c1c12','#4c3422'),roughness:.9}),0,CEIL+.34,.8);cv.receiveShadow=true;cv.castShadow=false;
+  for(let q=-5;q<=5;q++){const b=add(new THREE.BoxGeometry(4.6,.17,.15),wood(gD),q*1.08,CEIL+.21,.75);b.rotation.y=Math.PI/2;b.castShadow=false;}
+  for(const x of[-4.25,4.0]){const b=add(new THREE.BoxGeometry(4.6,.28,.26),wood(gD),x,CEIL+.15,.75);b.rotation.y=Math.PI/2;b.castShadow=false;}
+  // お品書き : 木の額
+  {const bx=2.2,by=1.32,w=2.66,h=1.24;const tx=menuTex();tx.magFilter=THREE.LinearFilter;tx.anisotropy=4;add(new THREE.PlaneGeometry(w-.1,h-.1),std({map:tx,roughness:.95}),bx,by,-1.5);
+    for(const s of[-1,1]){add(new THREE.BoxGeometry(w,.09,.1),wood(gM,{color:'#e0a070'}),bx,by+s*(h/2-.045),-1.49);add(vg(.09,h,.1),wood(gM,{color:'#e0a070'}),bx+s*(w/2-.045),by,-1.49);}
+    for(const s of[-1,1])add(new THREE.SphereGeometry(.035,10,8),std({color:'#107030',roughness:.4}),bx+s*1.13,by+.44,-1.47);}
+  // ポスター : 少しそり返った紙、緑の画びょう
+  {const g=new THREE.PlaneGeometry(1.2,1.4,14,14),a=g.attributes.position;for(let q=0;q<a.count;q++){const x=a.getX(q)/.6,y=a.getY(q)/.7;a.setZ(q,Math.pow(Math.max(0,x),3)*Math.pow(Math.max(0,-y),2)*.14+.01*Math.sin(x*4+y*3));}g.computeVertexNormals();const tx=posterTex();tx.magFilter=THREE.LinearFilter;tx.anisotropy=4;const q=add(g,std({map:tx,roughness:.8,transparent:true,alphaTest:.5}),-3.1,1.13,-1.52);q.rotation.z=.025;
+    for(const[x,y]of[[-3.62,1.74],[-2.6,1.77],[-3.6,.52]])add(new THREE.SphereGeometry(.032,10,8),std({color:'#107030',roughness:.4}),x,y,-1.47);}
+  // テーブル
+  add(new THREE.BoxGeometry(2.6,.12,1.3),wood(gT),-.1,-1.0,0);add(new THREE.BoxGeometry(2.4,.12,1.1),wood(gT,{color:'#b0a0a0'}),-.1,-1.11,0);for(const x of[-1.12,.92])for(const z of[-.42,.42])add(vg(.15,1.15,.15),wood(gM,{color:'#d89060'}),x,-1.7,z);
+  const st=[[new THREE.LatheGeometry([[.001,-.09],[.15,-.09],[.2,-.06],[.3,.05],[.31,.075],[.28,.07],[.17,-.02],[.001,-.03]].map(q=>new THREE.Vector2(...q)),30),'#6a4c54',-.1,-.85,.1]];
+  // 枝豆のさや : 豆のふくらみ付き
+  const pod=sculpt(new THREE.SphereGeometry(1,24,12),v=>{const x=v.x,w=.55+.45*Math.abs(Math.cos(x*4.1));v.y=v.y*.032*w+.05*x*x;v.z*=.04*w;v.x*=.145;return mixC('#2f8a24','#74c04a',.5+.5*Math.cos(x*8.2));});
+  {const R=seedRnd(5);for(let q=0;q<17;q++){const a=q*2.4,r=.17*Math.sqrt((q%9)/9);st.push([pod,null,-.1+Math.cos(a)*r,-.8+(q>8?.06:0)+R()*.02,.1+Math.sin(a)*r*.8,1,1,1,R()*.5-.25,R()*6,R()*.5-.25]);}}
+  // ネコのごはん : 元の絵と同じ、枝豆の入った器
+  {const R=seedRnd(8),x=-2.98,z=.92,y=-2.25;st.push([new THREE.LatheGeometry([[.001,0],[.17,0],[.19,.02],[.225,.13],[.215,.145],[.195,.135],[.16,.05],[.001,.04]].map(q=>new THREE.Vector2(...q)),30),'#8a5a72',x,y,z]);
+    for(let q=0;q<11;q++){const a=q*2.4,r=.11*Math.sqrt((q%7)/7);st.push([pod,null,x+Math.cos(a)*r,y+.125+(q>6?.045:0)+R()*.015,z+Math.sin(a)*r,.72,.8,.8,R()*.5-.25,R()*6,R()*.5-.25]);}}
+  G.pod=new THREE.Mesh(merge([[pod]]),std({vertexColors:true,roughness:.5}));
+  // かさ立てと傘 : 赤茶の曲がった柄
+  const umb=(x,cl,dk,z,rz)=>{const g=sculpt(new THREE.ConeGeometry(1,1,32,8),v=>{const an=Math.atan2(v.z,v.x),r=Math.hypot(v.x,v.z),k=1+.16*Math.cos(an*8);const c=Math.cos(an*8)>0?cl:dk;v.x*=.1*k;v.z*=.1*k;v.y=-v.y*1.05;return c;});
+    const o=[[g,null,0,0,0],[CYL,dk,0,.5,0,.085,.03,.085],[CYL,'#c8c4b8',0,.57,0,.016,.12,.016],[tube([[0,.6,0],[0,.76,0],[.02,.86,0],[.09,.905,0],[.16,.86,0],[.17,.79,0]],.026,24),'#8a3424'],[SPH,'#8a3424',.17,.785,0,.028]];
+    const m=new THREE.Mesh(merge(o),std({vertexColors:true,roughness:.55}));m.position.set(x,-1.42,z);m.rotation.set(0,z>.2?-.15:.25,rz);m.castShadow=true;G.add(m);};
+  umb(3.16,'#1c8a70','#0e5c4a',.12,.05);umb(3.5,'#3450d0','#1c2c8c',.24,-.33);
+  st.push([new THREE.LatheGeometry([[.001,-.42],[.29,-.42],[.31,-.38],[.35,.26],[.39,.27],[.4,.33],[.36,.38],[.33,.36],[.32,.2],[.001,.05]].map(q=>new THREE.Vector2(...q)),32),'#8f8bb0',3.3,-1.83,.18]);
+  // いす : 青い座ぶとん
+  for(const s of[-1,1]){const x=s*1.75-.1;st.push([sculpt(new THREE.SphereGeometry(1,24,14),v=>{const p=q=>Math.sign(q)*Math.pow(Math.abs(q),.45);v.x=p(v.x)*.36;v.z=p(v.z)*.36;v.y=p(v.y)*.055;return'#5878a0';}),null,x,-1.5,0]);
+    st.push([BOX,'#7a3a1c',x,-1.59,0,.74,.09,.74]);for(const a of[-.29,.29])for(const b of[-.29,.29])st.push([BOX,'#b0582a',x+a,-1.93,b,.09,.62,.09]);st.push([BOX,'#944820',x,-1.95,.29,.55,.05,.05],[BOX,'#944820',x,-1.95,-.29,.55,.05,.05]);}
+  // かばん
+  st.push([BOX,'#5e3442',-1.95,-1.99,.66,.62,.48,.2],[BOX,'#4a2634',-1.95,-1.87,.68,.64,.26,.2],[tube([[-2.1,-1.75,.66],[-2.08,-1.65,.66],[-1.82,-1.65,.66],[-1.8,-1.75,.66]],.02),'#34181f'],[BOX,'#d8b860',-1.95,-1.98,.79,.07,.06,.02]);
+  const body=add(merge(st),std({vertexColors:true,roughness:.6}));
+  // 人
+  G.men=[0,1].map(n=>{const M=salaryman(n);M.position.set(n?1.62:-1.82,-.06,0);M.rotation.y=n?Math.PI+.16:-.16;M.scale.setScalar(1.06);G.add(M);const g=glassMug(n?1:-1);g.traverse(q=>{if(q.isMesh&&q.material!==GLASS&&q.material!==GLASS2)q.castShadow=true;});G.add(g);
+    const near=M.near;return{M,g,mk:0,H:new V3(.72,-.72,near*.2),pod:(()=>{const p=G.pod.clone();G.add(p);return p;})()};});
+  G.pink=pink;G.at=(x,y,z=0)=>[G.position.x+x*s0,G.position.y+y*s0,z*s0];G.k=s0;return G;
+}
+/* 飲む・食べるの進行 (q=元の経過カウント)。飲むたびに中身が減って、600で空になる */
+const SIPS=[[60,165,1,.7],[225,335,.7,.36],[405,575,.36,.0]],EATS=[[172,218],[342,398]];
+function endMen(G,q,dt){
+  let lv=1,drink=0,eat=0;for(const[a,b,u,v]of SIPS){if(q>=b)lv=v;else if(q>a){drink=1;lv=u+(v-u)*smooth(a+22,b-6,q);}}
+  for(const[a,b]of EATS)if(q>a&&q<b)eat=smooth(a,a+12,q);
+  if(q>600&&q<2400&&!(q>1250&&q<1800)&&Math.floor(q/50)%5===0)eat=1;
+  const w=1-Math.exp(-dt*8),T=new V3(),mw=new V3(),V=new V3();
+  G.men.forEach((A,n)=>{const s1=n?1:-1,M=A.M,near=M.near;const bye=q>2400; // 最後 : こちらを向いて笑顔で手をふる
+    A.tw=(A.tw||0)+((bye?1:0)-(A.tw||0))*w*.55;M.up.rotation.y=(n?1:-1)*.72*A.tw;M.up.position.y=bye?Math.abs(Math.sin(now*4+n))*.012:0;M.smile(A.tw>.35);M.waving=bye&&A.tw>.25;
+    M.updateMatrix();M.up.updateMatrix();const mx=M.matrix.clone().multiply(M.up.matrix),inv=mx.clone().invert();
+    A.mk+=((drink?1:0)-A.mk)*w;const k=A.mk,rest=V.set(s1*.78-.1,-.9,.3);
+    // 口の位置 (居酒屋ローカル)
+    M.head.rotation.z=(M.hz=(M.hz||0)+(((drink?.12+(1-lv)*.34:eat?-.06:Math.sin(now*3+n*2)*.035)-(M.hz||0))*w));
+    const look=q>1420&&q<1850?1:0;M.hy=(M.hy||0)+(((bye?(n?1:-1)*(.66+Math.sin(now*2.4)*.06):look?(n?.55:-.2):(n?.42:-.4))-(M.hy||0))*w*.5);M.head.rotation.y=M.hy;
+    const mouth=new V3(.235,-.16,0).applyEuler(M.head.rotation).add(M.head.position);
+    const ang=k*(.42+(1-lv)*.82)*(n?-1:1); // 左:反時計回り(ふちが左=口へ) 右:時計回り
+    mw.copy(mouth).applyMatrix4(mx);// ふちが口に来るように、ジョッキの底の位置を逆算
+    const rx=(n?1:-1)*(MUGR+.012),ry=MUGH;const bx=mw.x-(rx*Math.cos(ang)-ry*Math.sin(ang)),by=mw.y-(rx*Math.sin(ang)+ry*Math.cos(ang));
+    const e=smooth(0,1,k);A.g.position.set(rest.x+(bx-rest.x)*e,rest.y+(by-rest.y)*e+Math.sin(e*Math.PI)*.04,rest.z+(mw.z-rest.z)*e);A.g.rotation.z=ang*e;A.g.level(lv,ang*e);
+    // 手 : 取っ手をにぎる / 枝豆を口へ
+    const hx=(n?1:-1)*(MUGR+.13),hy=MUGH*.42,c=Math.cos(ang*e),s=Math.sin(ang*e),grip=T.set(A.g.position.x+hx*c-hy*s,A.g.position.y+hx*s+hy*c,A.g.position.z+.03).applyMatrix4(inv);
+    const free=!drink&&k<.06;let goal=grip.clone();if(eat&&free)goal=new V3(.34,-.2,near*.05).applyEuler(M.head.rotation).add(M.head.position);
+    if(bye);else if(k>.06||drink)A.H.lerp(goal,Math.min(1,w*1.6+k));else A.H.lerp(goal,w);
+    if(bye){const wv=Math.sin(now*7.5+n*.9);A.H.lerp(V.set(.16,-.05-Math.abs(wv)*.02,near*(.57+wv*.13)),w);M.reach(A.H,-near*wv*-.28);return void(A.pod.visible=false);}
+    M.reach(A.H.clone().add(new V3(-.05,-.03,near*.02)),0);
+    A.pod.visible=!!eat&&free;if(A.pod.visible){V.copy(A.H).add(new V3(-.01,.05,0)).applyMatrix4(mx);A.pod.position.copy(V);A.pod.rotation.z=s1*-.5;}
+  });
 }
 
 /* ===== 入力 (sv_sys.as の al_gkey 相当) ===== */
@@ -4818,33 +5132,8 @@ function buildUI(){
   T.moon=moonMesh(1.35);T.moon.position.set(236/16,-38/16,-3);T.earth=earthMesh(6.2);T.earth.position.set(4.6,-16.2,-7);T.add(T.moon,T.earth);
   const S=new THREE.Group();stars(S,120,55,260);T.add(S);
   const L=uiG.demo=new THREE.Group();US.add(L);const fl=new THREE.Mesh(BOX,new THREE.MeshStandardMaterial({color:'#24248c',roughness:.6}));fl.scale.set(40,.3,5);fl.position.set(10,-141/16-.15,-.4);fl.receiveShadow=true;L.add(fl);const S2=new THREE.Group();stars(S2,70,5,220);L.add(S2);
-  uiG.end=buildEnd();US.add(uiG.end);
+  uiG.end=new THREE.Group();US.add(uiG.end);
   for(const q in uiG)uiG[q].visible=false;
-}
-/* エンディング : 居酒屋 */
-function buildEnd(){
-  const G=new THREE.Group(),s0=1.72;G.position.set(CX,CY+1.0,0);G.scale.setScalar(s0);
-  // ローカル: 元画像160x72 → 中心原点, 16ドット=1
-  const wall=new THREE.Mesh(new THREE.PlaneGeometry(12,6.2),new THREE.MeshStandardMaterial({color:'#d8c088',roughness:.95}));wall.position.set(0,.4,-1.6);
-  const pink=new THREE.Mesh(new THREE.PlaneGeometry(12,6.2),new THREE.MeshStandardMaterial({color:'#ffb4ff',roughness:.95,emissive:'#401840'}));pink.position.set(0,.4,-1.58);
-  for(const w of[wall,pink])w.receiveShadow=true;
-  const floor=new THREE.Mesh(BOX,new THREE.MeshStandardMaterial({color:'#8a6a48'}));floor.scale.set(12,.3,4.4);floor.position.set(0,-2.4,0);floor.receiveShadow=true;
-  const wood=new THREE.MeshStandardMaterial({color:'#6a4a34'}),pil=[-4.25,4.0].map(x=>{const q=new THREE.Mesh(BOX,wood);q.scale.set(.26,5,.26);q.position.set(x,.2,-1.45);return q;});
-  const board=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.2),new THREE.MeshStandardMaterial({map:canvasTex(256,118,(x)=>{x.fillStyle='#8a4a18';x.fillRect(0,0,256,118);x.fillStyle='#b8b8b4';x.fillRect(8,8,240,102);x.fillStyle='#4a5a58';x.font='bold 20px MelkoMaru,sans-serif';x.textAlign='center';['おしながき','さしみ','えだまめ','やきとり','とまと','ビール'].forEach((w,n)=>[...w].forEach((ch,q)=>{if(n===0)x.fillStyle='#107860';else x.fillStyle='#50504c';x.fillText(ch,227-n*38,32+q*18);}));})}));board.position.set(2.2,1.35,-1.5);
-  const post=new THREE.Mesh(new THREE.PlaneGeometry(1.15,1.3),new THREE.MeshStandardMaterial({map:canvasTex(23,26,(x)=>{x.fillStyle='#8cd0ff';x.fillRect(0,0,23,26);x.fillStyle='#fff';x.fillRect(0,18,23,8);x.fillStyle='#ffb000';x.fillRect(8,8,8,12);x.fillStyle='#fffbe8';x.fillRect(7,5,10,4);x.fillStyle='#d8e8f0';x.fillRect(16,10,3,7);x.fillStyle='#e83030';x.fillRect(2,21,19,2);})}));post.position.set(-3.1,1.15,-1.5);
-  const st=[[BOX,'#8a5060',-.1,-1.02,0,2.6,.16,1.3],[BOX,'#a4501c',-1.1,-1.65,.4,.16,1.2,.16],[BOX,'#a4501c',.9,-1.65,.4,.16,1.2,.16],[BOX,'#a4501c',-1.1,-1.65,-.4,.16,1.2,.16],[BOX,'#a4501c',.9,-1.65,-.4,.16,1.2,.16],
-    [SPH,'#5a4048',-.1,-.9,.1,.34,.12,.3],...[...Array(9)].map((_,q)=>[SPH,q%2?'#28a028':'#1c7c1c',-.1+Math.cos(q*2.3)*.18,-.78+(q%3)*.05,.1+Math.sin(q*2.3)*.14,.15,.05,.05,0,q,.4]),
-    [CYL,'#9a98b4',3.3,-1.85,.2,.34,.8,.34],[CYL,'#207868',3.2,-1.25,.2,.07,.8,.07,0,0,.15],[CYL,'#2838a8',3.45,-1.2,.25,.07,.9,.07,0,0,-.2],[CYL,'#c06030',3.52,-.7,.25,.03,.25,.03,0,0,-.2]];
-  // サラリーマン2人
-  for(const s1 of[-1,1]){const x=s1*1.75-.1,o=(q)=>x+q*-s1;st.push([BOX,'#b06030',x+s1*.1,-1.45,0,.8,.14,.8],[BOX,'#8a4418',x+s1*.35,-1.85,.3,.1,.75,.1],[BOX,'#8a4418',x-s1*.15,-1.85,.3,.1,.75,.1],[BOX,'#8a4418',x+s1*.35,-1.85,-.3,.1,.75,.1],
-      [SPH,'#f4f6ff',x,-.75,0,.38,.58,.36],[BOX,s1<0?'#303890':'#c03030',o(.33),-.68,0,.06,.5,.09,0,0,s1*.12],[SPH,'#4a5058',o(.2),-1.3,.17,.5,.19,.17],[SPH,'#4a5058',o(.2),-1.3,-.17,.5,.19,.17],[CYL,'#4a5058',o(.58),-1.75,.17,.13,.8,.13],[CYL,'#4a5058',o(.58),-1.75,-.17,.13,.8,.13],[BOX,'#181820',o(.66),-2.16,.17,.36,.14,.18],[BOX,'#181820',o(.66),-2.16,-.17,.36,.14,.18],
-      [SPH,'#f4c8a4',o(.05),.1,0,.33,.36,.32],[SPH,'#283040',o(-.08),.14,0,.33,s1<0?.24:.37,.345],[SPH,'#f4c8a4',o(.38),.04,0,.06,.07,.06],[SPH,'#101018',o(.32),.13,.13,.04],[SPH,'#101018',o(.32),.13,-.13,.04],[SPH,'#d83030',o(.33),-.09,.05,.05,.025,.09]);
-    if(s1<0)for(const zz of[-.14,.14])st.push([new THREE.TorusGeometry(.1,.016,6,18),'#3868c8',o(.35),.13,zz,1,1,1,0,1.2]);}
-  st.push([BOX,'#7a4858',-1.85,-1.95,.75,.7,.55,.25],[BOX,'#4a2838',-1.85,-1.62,.75,.25,.08,.06]);
-  const body=new THREE.Mesh(merge(st),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6}));body.castShadow=body.receiveShadow=true;
-  G.add(wall,pink,floor,...pil,board,post,body);G.pink=pink;
-  G.arm=[-1,1].map(s1=>{const A=new THREE.Group();A.position.set(s1*1.6-.1,-.5,.28);const q=new THREE.Mesh(merge([[SPH,'#f4f6ff',-s1*.32,0,0,.4,.12,.12],[SPH,'#f4c8a4',-s1*.74,0,0,.12]]),new THREE.MeshStandardMaterial({vertexColors:true}));q.castShadow=true;A.add(q);G.add(A);return A;});
-  G.at=(x,y,z=0)=>[G.position.x+x*s0,G.position.y+y*s0,z*s0];G.k=s0;return G;
 }
 /* 元画像160x72内のドット位置→居酒屋ローカル */
 const endPos=(x,y)=>[(x-160)/16,-(y-116)/16];
@@ -4870,7 +5159,7 @@ const REACT=[
   [2.6,6,(a,v,P)=>{heartsUp(a,P);return{pose:'cheer',shut:a%.9>.5};}],
   [1.5,7,(a,v)=>({pose:'up',red:true,y:v<.25?Math.sin(v*4*Math.PI)*1.1:0,x:Math.sin(a*70)*.09*(1-v)})],
   [2.0,8,(a,v)=>({pose:v<.72?'hit':'stand',y:v<.72?-Math.min(1,a*5)*.7:0,x:v<.72?Math.min(1,a*5)*1.2:0})],
-  [2.6,5,(a,v,P)=>{for(let q=0;q<3;q++){const s0=Math.min(1,a*5,(2.6-a)*5);P.put('rabB'+(q+1),13.0+q*.75,-13.0+Math.abs(Math.sin(a*8+q))*.5,1.6,0,.5,0,Math.max(.01,s0)*1.1);}return{pose:'cheer',y:Math.abs(Math.sin(a*8))*.45};}],
+  [2.6,5,(a,v,P)=>{for(let q=0;q<3;q++){const s0=Math.min(1,a*5,(2.6-a)*5);onFloor(P,'rabB'+(q+1),[15.55,17,18.45][q],-222/16+.09,[.8,1.3,.8][q],[.6,0,-.6][q],Math.max(.01,s0)*.9,hop(a*8+q)*.4);}return{pose:'cheer',y:Math.abs(Math.sin(a*8))*.45};}],
   [1.8,2,()=>({pose:'run',y:.05})],
 ];
 const RAIN=[4.2,11,(a,v,P)=>{for(let q=0;q<46;q++){const y=1.2+(q*3.7)%7-a*6;if(y<1.5)P.put('rab'+(q%3+1),.6+(q*7.3)%19,y,-1+(q%3)*.9,0,a*2+q,Math.sin(a*3+q)*.4,1.05);}return{pose:'cheer',y:Math.abs(Math.sin(a*7))*.4};}];
@@ -5055,11 +5344,14 @@ async function SelectInfo(){
   ui.appendChild(D);await wipeIn();await ky_wait();const back=k[8][1];sfx(back?11:1);return!back;
 }
 const q0=(nx,v)=>nx&&nx[0]===v?'next':'';
+/* 地面に足の裏をぴったり付けて置く。形の一番下を測って高さを決めるので、モデルを変えてもずれない。up=地面からの高さ */
+const footY={},hop=a=>Math.max(0,Math.sin(a)); // hop: 半分の時間は着地している、ぴょん
+function onFloor(P,kind,x,y,z,ry,s,up=0){if(footY[kind]==null){GEO[kind].computeBoundingBox();footY[kind]=GEO[kind].boundingBox.min.y;}P.put(kind,x,y-footY[kind]*s+up,z,0,ry,0,s);}
 /* めるこが歩いてくる場面 (オープニング / デモ1 / デモ2 共通) */
 async function walkIn(kind){
   mode='ui';showUI('demo');cls();black(false);let step1=0;const t0=now;
   uiDraw=(dt,P)=>{const n=Math.min(24,(now-t0)/.05),st=n>=23;star2.g.visible=true;star2.g.position.set((n*3+24)/16,-141/16,0);star2.g.scale.setScalar(1.05);star2.update(dt,{pose:st?(kind===2&&step1>3?'cheer':'stand'):'walk',right:true,ears:kind===2&&step1>3});
-    const w=Math.abs(Math.sin(now*6))*.12;P.put('rabB1',200/16,-141/16+.62+w,0,0,-.4,0);if(kind===2){P.put('rabB2',216/16,-141/16+.62+Math.abs(Math.sin(now*6+1))*.12,0,0,-.4,0);P.put('rabB3',232/16,-141/16+.62+Math.abs(Math.sin(now*6+2))*.12,0,0,-.4,0);}};
+    [200,216,232].forEach((x,n)=>{if(n===0||kind===2)onFloor(P,'rabB'+(n+1),x/16,-141/16,0,-.8,1,hop(now*6+n)*.14);});};
   sfx(30,true);await wait(125);return n=>{step1=n;};
 }
 async function stg_open(){await walkIn(0);await wait(75);mes(192,80,12,'#fff','たすけてッ\nめる子ちゃん！！',{sh:0});await ky_wait();mes(32,80,12,'#fff','・・・えっ？\nうんわかった！！',{sh:0});await ky_wait();SOUND.stop(30);}
@@ -5125,24 +5417,21 @@ async function Cont(){let sel=0;const draw=()=>{cls();mes(0,106,24,'#ffff00','CO
   for(;;){await wait(1);al_gkey();if(k[37][1]){sel=0;sfx(11);draw();}if(k[39][1]){sel=1;sfx(11);draw();}if(okKey()){SOUND.stop(22);sfx(1);if(sel)return false;m[0]=0;m[5]=3;return true;}}}
 const ROLL='企画　hasega-design　　プログラム　hasega-design　　キャラクターデザイン　hasega-design　　マップデザイン　hasega-design　　グラフィック　hasega-design　　音楽　hasega-design & T/Okada　　効果音　hasega-design　　**********-----------------------------------　　スペシャルサンクス　OnionSoft , Unitama　　制作・プロデュース　(C) hasega-design 2006-2026　　***最後までプレイ頂き有難う御座います。***';
 async function ending(){
-  await wipeOut();await wait(20);sfx(40,true);mode='ui';showUI('end');cls();const G=uiG.end;let q=0,done=false;
+  await wipeOut();await wait(20);if(!uiG.end.men)buildEnd(uiG.end);sfx(40,true);mode='ui';showUI('end');cls();const G=uiG.end;let q=0,done=false;G.men.forEach(A=>A.mk=0);if(window.__manual)window.__endq=v=>q=v;
   const roll=mes(400,199,12,'#ffffe4',ROLL,{css:'white-space:pre;'});let endT=null;
   uiDraw=(dt,P)=>{
     if(q<2500)q+=dt/.0135*(k[90][0]||k[16][0]?6:1);
-    // 会話→枝豆→ビール の繰り返し
-    const ph=q<600?Math.floor(q/50)%3:(q>1250&&q<1800?0:(Math.floor(q/50)%5===0?1:0)),up=ph===2?1:ph===1?.75:0;
-    G.arm.forEach((A,n)=>{const s1=n?1:-1,tg=up?(-s1*(.95*up)):-s1*-.25;A.rotation.z+=(tg-A.rotation.z)*Math.min(1,dt*9);A.rotation.y=s1*.3;
-      const drink=ph===2,wx=s1*.62-.1,Y0=-.76;const hold=[A.position.x-s1*.74*Math.cos(A.rotation.z),A.position.y+Math.sin(-s1*A.rotation.z)*.74];const at=drink?G.at(hold[0],hold[1]+.1,.45):G.at(wx,Y0,.38);P.put(q>600?'mug0':'mug',at[0],at[1],at[2],0,n?0:Math.PI,drink?s1*-.5:0,G.k*1.0);
-      if(ph===1){const h1=G.at(hold[0]-s1*.1,hold[1]+.12,.35);P.put('bit',h1[0],h1[1],h1[2],0,0,.6,.24,.1,.1,'#28b428');}});
+    endMen(G,q,dt);
     // ピンクの魔法が上から降りる
-    const pk=Math.max(0,Math.min(1,(q-2025)/216));G.pink.visible=pk>0;G.pink.scale.y=Math.max(.001,pk);G.pink.position.y=.4+3.1*(1-pk);
-    const cat=G.at(-3.6,-1.78,.7);P.put('cat',cat[0],cat[1],cat[2],0,.3,0,1.15);
+    const pk=Math.max(0,Math.min(1,(q-2025)/216));G.pink.visible=pk>0;G.pink.wash(pk);
+    const FL=-2.25,cat=G.at(-3.6,FL,.7);onFloor(P,'cat',cat[0],cat[1],cat[2],.3,1.15);
     // める子登場 (元の c 値どおり)
-    if(q>1250){let x=q<1450?240+(1250-q)/3:168,ps=q<1450?'run':q<1550?'stand':q<1600?'up':q<1700?'cheer':q<1800?'stand':q<2300?'cheer':'cheer';const L=[(x+24-160)/16,-2.25,1.25],W=G.at(...L);star2.g.visible=true;star2.g.position.set(...W);star2.g.scale.setScalar(1.55);star2.mug(2);star2.update(dt,{pose:ps,right:false,ears:true});}
+    if(q>1250){let x=q<1450?240+(1250-q)/3:168,ps=q<1450?'run':q<1550?'stand':q<1600?'up':q<1700?'cheer':q<1800?'stand':q<2300?'cheer':'cheer';const sd=Math.max(0,Math.min(1,(q-2290)/90));if(sd>0&&sd<1)ps='walk';const L=[(x+24-160)/16+sd*.85,-2.25,1.25],W=G.at(...L);star2.g.visible=true;star2.g.position.set(...W);star2.g.scale.setScalar(1.55);star2.mug(2);star2.update(dt,{pose:ps,right:sd>0&&sd<1,ears:true});}
     if(q>1625&&q<1725){const v=(q-1625)/100,W=G.at(1.9-v*1.9,-.9+Math.sin(v*3.1)*.9,1);P.put('hr',W[0],W[1],W[2],0,now*5,0,1.5);}
     if(q>1724&&q<2250)for(let w=0;w<6;w++){const a=now*3+w,W=G.at((w%2?1.6:-1.7)+Math.sin(a)*.35,.65+((now*.7+w*.3)%1)*.8,.4);P.put('hr',W[0],W[1],W[2],0,a,0,.55);}
     if(q>2400){const ap=Math.min(1,(q-2400)/60),J=(kk,x,y,ry=0,rz=0)=>{const W=G.at(x,y+(1-ap)*4+Math.abs(Math.sin(now*4+x))*.06,.9);P.put(kk,W[0],W[1],W[2],0,ry+Math.sin(now*3+x)*.2,rz,1.6);};
-      J('mushi',-4.6,.3,-.5);J('rabB1',-4.6,-1.5,.3);J('jizo',-2.0,1.85,0,Math.PI);J('nasu',.95,1.5);J('tori',4.4,1.5);J('star1',4.4,-1.7);const W=G.at(-.1,-.55,.1);P.put('saba',W[0],W[1]+Math.sin(now*3)*.1,W[2],0,now*2,Math.PI/2,1.5);}
+      const F=(kk,x,ry)=>{const W=G.at(x,FL,.9);onFloor(P,kk,W[0],W[1],W[2],ry+Math.sin(now*3+x)*.2,1.6,(1-ap)*4*G.k+hop(now*5+x)*.12);};
+      J('mushi',-4.6,.3,-.5);F('rabB1',-4.6,.75);J('jizo',-1.6,1.85,0,Math.PI);J('nasu',.18,1.6);J('tori',4.4,1.5);F('star1',4.4,0);const W=G.at(-.1,-.55,.1);P.put('saba',W[0],W[1]+Math.sin(now*3)*.1,W[2],0,now*2,Math.PI/2,1.5);}
     if(q<2450)roll.style.left=399-q*1.3+'px';else if(!endT){endT=1;roll.remove();mes(0,190,12,'#ffffe4','ＴＨＥ　ＥＮＤ\n\nまたネッ！',{css:'width:320px;text-align:center;'});}
     if(q>=2500)done=true;
   };
