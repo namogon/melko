@@ -4898,7 +4898,7 @@ async function Menu(){
     const it=MENU.map((q,n)=>{const D=mes(108,111+n*15,14,'#fff','',{sh:'#000080'});D.classList.add('hit');
       D.onpointerenter=ev=>{if(ev.pointerType==='mouse')pick(n);};
       D.onclick=ev=>{ev.stopPropagation();window.focus();if(sel===n||ev.pointerType==='mouse'){sel=n;latch.add(90);}else pick(n);};return D;}); // 指の時は、1回目で説明・もう一度で決定
-    mes(100,192,10,'#fff',`2006(c)hasega-design\n  HIGH SCORE ${String(m[25]).padStart(5,'0')}\n  PLAYER LEVEL ${m[22]}`,{sh:'#000080'});
+    mes(88,216,10,'#fff','2006-2026(C)hasega-design',{sh:'#000080'});mes(100,188,10,'#fff',`  HIGH SCORE ${String(m[25]).padStart(5,'0')}\n  PLAYER LEVEL ${m[22]}`,{sh:'#000080'});
     react=null;{const D=document.createElement('div');D.className='poke hit';D.title='める子';D.onclick=ev=>{ev.stopPropagation();window.focus();poke();};ui.appendChild(D);}logoGrab();
     const B=document.createElement('div');B.className='talk';B.innerHTML='<svg viewBox="0 0 204 20"><path d="M10 1H172Q181 1 181 7L202 5L181 13Q180 19 172 19H10Q1 19 1 10Q1 1 10 1Z"/></svg><span></span>';ui.appendChild(B);
     let sel=0,said=-1;const show=()=>{it.forEach((D,n)=>D.textContent=(n===sel?'◆':'　')+MENU[n]);if(said!==sel){said=sel;B.lastChild.textContent=TALK[sel];B.classList.remove('pop');void B.offsetWidth;B.classList.add('pop');}};
@@ -5121,7 +5121,7 @@ async function playFlow(){
 }
 async function Cont(){let sel=0;const draw=()=>{cls();mes(0,106,24,'#ffff00','CONTINUE?',{css:'width:320px;text-align:center;'});mes(0,144,12,'#fff',sel?'◇YES　◆NO':'◆YES　◇NO',{sh:0,css:'width:320px;text-align:center;'});};draw();
   for(;;){await wait(1);al_gkey();if(k[37][1]){sel=0;sfx(11);draw();}if(k[39][1]){sel=1;sfx(11);draw();}if(okKey()){SOUND.stop(22);sfx(1);if(sel)return false;m[0]=0;m[5]=3;return true;}}}
-const ROLL='企画　hasega-design　　プログラム　hasega-design　　キャラクターデザイン　hasega-design　　マップデザイン　hasega-design　　グラフィック　hasega-design　　音楽　hasega-design & T/Okada　　効果音　hasega-design　　**********-----------------------------------　　スペシャルサンクス　OnionSoft , Unitama　　制作・プロデュース　(C) hasega-design 2006　　***最後までプレイ頂き有難う御座います。***';
+const ROLL='企画　hasega-design　　プログラム　hasega-design　　キャラクターデザイン　hasega-design　　マップデザイン　hasega-design　　グラフィック　hasega-design　　音楽　hasega-design & T/Okada　　効果音　hasega-design　　**********-----------------------------------　　スペシャルサンクス　OnionSoft , Unitama　　制作・プロデュース　(C) hasega-design 2006-2026　　***最後までプレイ頂き有難う御座います。***';
 async function ending(){
   await wipeOut();await wait(20);sfx(40,true);mode='ui';showUI('end');cls();const G=uiG.end;let q=0,done=false;
   const roll=mes(400,199,12,'#ffffe4',ROLL,{css:'white-space:pre;'});let endT=null;
