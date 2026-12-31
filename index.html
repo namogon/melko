@@ -1558,10 +1558,10 @@ const MAPS=[
   "00000000000422222222",
   "40444440444115171511",
   "35353530000100000011",
-  "30303030000000000091",
-  "00000000000000000669",
-  "00@00000000000000669",
-  "10111110000000000091",
+  "30303030000000000001",
+  "00000000000000000660",
+  "00@00000000000000660",
+  "10111110000000000001",
   "25555520055100000011",
   "25555528055115151511",
   "22222220044422222222",
@@ -1856,8 +1856,8 @@ aa...aa...aa...aa...`,L:{a:['1',-9,0,0],g:['9',36,0,0]},
 ....................
 ...............r....
 ....................
-..........m.........`,E:{s:['I',50,0,0],m:['D',5,4,12],r:['5',0,0,0]},
- ev:{A:{b:['5,8:_','0,2:55....55....55','1,2:55...5..5...55','3,8:6'],l:['2,2:ss','2,12:ss','10,8:u'],e:['0,16:z']},
+..........m.........`,E:{s:['I',50,0,0],m:['D',5,4,24],r:['5',0,0,0]},
+ ev:{A:{b:['5,8:_','9,2:3','0,2:55....55....55','1,2:55...5..5...55','3,8:6'],l:['2,2:ss','2,12:ss','10,8:u'],e:['0,16:z']},
      B:{b:['12,3:5..5..5..5..5','8,5:6......6','9,17:555','10,17:555','11,17:555'],lx:'1',l:['12,0:_','12,0:s','14,0:a.a.a.a.a.a.a.a.a.a.a'],e:['9,3:j']}},
  LE:{u:['4',7,0,13]},EE:{z:['H',0,70,150],j:['J',0,-10,0]}},
 {name:'ふじさん',init:[1,5,1],
@@ -2096,7 +2096,7 @@ aa...aa...aa...aa...`,L:{a:['1',-9,0,0],g:['9',36,0,0]},
 ....................
 ....................
 ....m...............`,E:{j:['J',-7,0,2],s:['C',0,2,5],m:['D',2,1,6]},
- ev:{A:{b:['1,9:__','6,9:__','9,9:__','0,6:55....55','1,14:6.6.6','3,0:66','5,0:66','4,0:55'],l:['12,9:u','7,9:u','2,9:u','14,10:u','9,10:u','4,10:u','1,6:s......s','7,0:s'],e:['0,3:z']},
+ ev:{A:{b:['1,9:__','6,9:__','9,9:__','14,0:____________________','0,6:55....55','1,14:6.6.6','3,0:66','5,0:66','4,0:55'],l:['12,9:u','7,9:u','2,9:u','14,10:u','9,10:u','4,10:u','1,6:s......s','13,0:u','7,0:u','1,0:u'],e:['0,3:z']},
      B:{b:['12,1:5.5','12,16:5.5','8,14:55','6,17:6','4,9:55'],l:['9,2:f.f','9,14:f.f'],e:['13,15:n']}},
  LE:{u:['2',-9,0,0]},EE:{z:['H',0,70,150],n:['D',2,3,7]}},
 ];
@@ -2130,7 +2130,7 @@ function exRep(v,w){const q=p[exSlot[w]],R=v.rep;if(u[8]>=R.n&&(!R.last||u[9]<0)
 function exCalc(){const M=mapOf(m[20]);if(!M.ev)return;
   for(const q of e)if(q[0]===9&&q[4]<0&&q[2]<=0)q[0]=0; // 上へ飛ぶ炎は、画面の一番上に着いたら消す
   M.ev.forEach((v,w)=>{if(v.rep){exRep(v,w);return;}if(u[7]>>w&1||exSlot[w]<0||p[exSlot[w]][0]!==0)return;u[7]|=1<<w;sfx(6);
-    for(const[x,y,,h]of v.b){if(h==='_')b[x][y]=0;else if(+h<5)b[x][y]=+h;else{const n=p.findIndex((q,z1)=>z1<100&&q[0]===0&&!exSlot.some((a,s1)=>a===z1&&(M.ev[s1].rep?u[8]<M.ev[s1].rep.n||u[9]>0:!(u[7]>>s1&1))));if(n<0)continue;p[n][0]=+h-4;p[n][1]=x;p[n][2]=y;if(+h<8)m[15]=1;}exFx.push([x,y,h]);}
+    for(const[x,y,,h]of v.b){if(h==='_'){if(!b[x][y])continue;b[x][y]=0;}else if(+h<5)b[x][y]=+h;else{const n=p.findIndex((q,z1)=>z1<100&&q[0]===0&&!exSlot.some((a,s1)=>a===z1&&(M.ev[s1].rep?u[8]<M.ev[s1].rep.n||u[9]>0:!(u[7]>>s1&1))));if(n<0)continue;p[n][0]=+h-4;p[n][1]=x;p[n][2]=y;if(+h<8)m[15]=1;}exFx.push([x,y,h]);}
     if(v.lx)for(const q of l)if(q[0]===+v.lx)q[0]=0;
     for(const[x,y,d,h]of v.l){if(h==='_'){for(const q of l)if(q[0]&&Math.abs(q[1]-x*160)<80&&Math.abs(q[2]-y*160)<100)q[0]=0;}else exBar(x,y,d);exFx.push([x,y,h==='_'?'_':'L']);}
     for(const[x,y,d]of v.e){exEne(x,y,d);exFx.push([x,y,'E']);}});exCats(M);}
@@ -5596,12 +5596,14 @@ let playing=null,acc=0,wt=32;
 function gameTick(dt){
   if(!playing)return;
   if(editing){if(!playing.pause){playing.pause=1;mes(130,108,16,'#fff','PAUSE');}return;}
-  if(playing.pause){al_gkey();if(playing.pause===1){if(!ko)playing.pause=2;}else if(ko){playing.pause=0;ui.textContent='';acc=0;}return;}
+  const giveUp=()=>{const f=playing.done;m[6]=0;playing=null;drawHud();f('giveup');}; // BSキー: すぐにタイムオーバー
+  if(playing.pause){al_gkey();if(k[8][1]){ui.textContent='';giveUp();return;}if(playing.pause===1){if(!ko)playing.pause=2;}else if(ko){playing.pause=0;ui.textContent='';acc=0;}return;}
   acc=Math.min(acc+dt*1000,wt*3);
   while(acc>=wt&&playing&&!playing.pause){
     acc-=wt;
     if(playing.hold>0){playing.hold-=wt;continue;}
     al_gkey();
+    if(k[8][1]){giveUp();return;}
     if(k[32][1]){playing.pause=1;mes(130,108,16,'#fff','PAUSE');k[32][1]=0;break;}
     snap();
     if(step()==='timeover'){const f=playing.done;playing=null;f('timeover');return;}
@@ -5729,7 +5731,8 @@ function titleDraw(dt,P){
   if(hi>29999){const x=16.5-(now*1.2)%16.5;P.put('hr',x,-176/16+Math.abs(Math.sin(now*5))*.3,1.4,0,now*3,0,1);}
 }
 let exLast=EXBASE+1; // 前に選んだEXTRAの面
-const menuList=()=>['START','SELECT',...(exOpen||unlock?['EXTRA STAGE']:[]),'CONFIG',...(unlock?['ENDING']:[])]; // ENDING は、確認用の ALL STAGE がONの間だけ
+const EXTRA_PUBLIC=false; // EXTRA STAGE の公開。false=CONFIGの ALL STAGE(確認用)がONの時だけ遊べる true=31面をクリアした人も遊べる
+const menuList=()=>['START','SELECT',...((EXTRA_PUBLIC&&exOpen)||unlock?['EXTRA STAGE']:[]),'CONFIG',...(unlock?['ENDING']:[])]; // ENDING は、確認用の ALL STAGE がONの間だけ
 /* 選んでいる項目を、める子が吹き出しで説明する */
 const TALK={START:'１面ずつ順番に遊んでいくよ♪',SELECT:'好きなステージを何度でも選べるよっ！','EXTRA STAGE':'ピンクのウサギをとると面が変わるよっ♪',CONFIG:'操作方法や表示の設定はココだよ〜'},TALKSEC=3; // TALKSEC: 吹き出しが消えるまでの秒数
 async function Menu(){
@@ -5937,10 +5940,10 @@ async function playFlow(){
     cls();black(true);mode='play';inPlay=true;acc=wt;
     const res=new Promise(done=>{playing={done,hold:0,pause:0};});wipeIn();
     const how=await res;
-    if(how==='timeover'){ // *timeov_call
+    if(how==='timeover'||how==='giveup'){ // *timeov_call
       if(!ex&&m[27]===1&&m[25]<m[0])m[25]=m[0];
-      if(m[13]>25){for(let q=0;q<50;q++){await wait(1);cv.style.transform=`translate(${(rnd(8)-4)/3.2}%,${(rnd(8)-4)/2.4}%)`;}cv.style.transform='';}else await wait(50);
-      await wait(80);await wipeOut();await wait(20);for(let q=30;q<39;q++)SOUND.stop(q);inPlay=false;
+      if(how==='giveup');else if(m[13]>25){for(let q=0;q<50;q++){await wait(1);cv.style.transform=`translate(${(rnd(8)-4)/3.2}%,${(rnd(8)-4)/2.4}%)`;}cv.style.transform='';}else await wait(50);
+      if(how!=='giveup')await wait(80);await wipeOut();await wait(20);for(let q=30;q<39;q++)SOUND.stop(q);inPlay=false;
       m[5]--;if(sel)m[5]=1;mode='black';cls();black(false);const ov=m[5]===0;
       mes(0,106,24,ov?'#ff0000':'#fff',ov?'GAME OVER':'TIME OVER',{css:'width:320px;text-align:center;'});sfx(ov?22:21);await ky_wait();MSAVE();
       if(ov&&!(await Cont()))return;
@@ -5960,7 +5963,7 @@ async function playFlow(){
     if(m[24]===10&&m[22]>149){m[24]=20;C(yy,12,'#ff00ff','STAGE +10');sfx(6);yy+=13;}
     if(m[24]===20&&m[22]>=300){m[24]=30;C(yy,12,'#ff00ff','STAGE +10');sfx(6);yy+=13;}
     if(m[24]===30&&m[22]>=500){m[24]=31;C(yy,12,'#ff00ff','FINAL GO!');sfx(6);}
-    if(m[20]===31&&!exOpen){exOpen=1;C(yy,12,'#ff80f0','EXTRA STAGE OPEN!');sfx(6);}
+    if(m[20]===31&&!exOpen){exOpen=1;if(EXTRA_PUBLIC){C(yy,12,'#ff80f0','EXTRA STAGE OPEN!');sfx(6);}}
     }
     await ky_wait();MSAVE();m[20]++;m[31]=0;
     if(ex){if(m[20]>EXBASE+7){await exEnd();return;}continue;}
